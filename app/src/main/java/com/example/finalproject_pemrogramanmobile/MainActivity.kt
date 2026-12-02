@@ -1,6 +1,7 @@
 package com.example.finalproject_pemrogramanmobile
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +18,7 @@ import com.example.finalproject_pemrogramanmobile.data.model.PointActionType
 import com.example.finalproject_pemrogramanmobile.data.model.SensorToolType
 import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
 import com.example.finalproject_pemrogramanmobile.databinding.ActivityMainBinding
+import com.example.finalproject_pemrogramanmobile.notifications.ReminderNotificationHelper
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
 import com.example.finalproject_pemrogramanmobile.ui.guides.AllGuidesFragment
 import com.example.finalproject_pemrogramanmobile.ui.guides.GuideCompleteFragment
@@ -48,6 +50,9 @@ class MainActivity : AppCompatActivity() {
     private var suppressTabListener = false
     private var cachedTopBarHeight = 0
     private var cachedBottomNavHeight = 0
+    private var shouldShowBottomNav = false
+    private var immersiveChromeActive = false
+    private var imeVisibleNow = false
 
     override fun attachBaseContext(newBase: Context) {
         val localPrefs = AppPreferences(newBase)
@@ -66,7 +71,18 @@ class MainActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime()) && ime.bottom > systemBars.bottom
+            imeVisibleNow = imeVisible
+            v.setPadding(
+                systemBars.left,
+                systemBars.top,
+                systemBars.right,
+                maxOf(systemBars.bottom, ime.bottom)
+            )
+            if (!immersiveChromeActive && shouldShowBottomNav) {
+                binding.bottomNav.visibility = if (imeVisible) View.GONE else View.VISIBLE
+            }
             insets
         }
 
@@ -91,6 +107,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
+            ReminderNotificationHelper.ensureChannel(this)
+            ReminderNotificationHelper.rescheduleAll(this)
             if (!prefs.hasSelectedLanguage) {
                 showRootOnboarding(LanguageSelectFragment())
             } else if (!prefs.isLoggedIn) {
@@ -98,9 +116,30 @@ class MainActivity : AppCompatActivity() {
             } else {
                 prefs.recordDailyCheckIn(getString(R.string.points_reason_daily))
                 switchRootTab(GuidesFragment())
+                handleNotificationIntent(intent)
             }
         } else {
             syncChromeWithTopFragment()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(incoming: Intent?) {
+        val openReminders = incoming?.getBooleanExtra(
+            ReminderNotificationHelper.EXTRA_OPEN_REMINDERS,
+            false
+        ) == true
+        if (openReminders && prefs.isLoggedIn) {
+            incoming?.removeExtra(ReminderNotificationHelper.EXTRA_OPEN_REMINDERS)
+            val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+            if (current !is RemindersFragment) {
+                openReminders()
+            }
         }
     }
 
@@ -434,6 +473,7 @@ class MainActivity : AppCompatActivity() {
 
     fun applyImmersiveChromeProgress(progress: Float) {
         val p = progress.coerceIn(0f, 1f)
+        immersiveChromeActive = p > 0.001f
         val density = resources.displayMetrics.density
         if (binding.topBar.height > 0) cachedTopBarHeight = binding.topBar.height
         if (binding.bottomNav.height > 0) cachedBottomNavHeight = binding.bottomNav.height
@@ -464,6 +504,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun resetImmersiveChrome() {
+        immersiveChromeActive = false
         syncChromeWithTopFragment()
     }
 
@@ -473,6 +514,8 @@ class MainActivity : AppCompatActivity() {
         showBottomNav: Boolean,
         title: String
     ) {
+        immersiveChromeActive = false
+        shouldShowBottomNav = showBottomNav
         val topLp = binding.topBar.layoutParams as ViewGroup.MarginLayoutParams
         if (topLp.topMargin != 0) {
             topLp.topMargin = 0
@@ -490,6 +533,6 @@ class MainActivity : AppCompatActivity() {
             binding.bottomNav.layoutParams = botLp
         }
         binding.bottomNav.alpha = 1f
-        binding.bottomNav.visibility = if (showBottomNav) View.VISIBLE else View.GONE
+        binding.bottomNav.visibility = if (showBottomNav && !imeVisibleNow) View.VISIBLE else View.GONE
     }
 }

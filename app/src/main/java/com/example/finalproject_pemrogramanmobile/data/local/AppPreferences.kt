@@ -60,6 +60,10 @@ class AppPreferences(context: Context) {
         get() = prefs.getString(KEY_CURRENT_USER, "") ?: ""
         set(value) = prefs.edit().putString(KEY_CURRENT_USER, value.trim()).apply()
 
+    var avatarPhotoPath: String
+        get() = prefs.getString(KEY_AVATAR_PATH, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_AVATAR_PATH, value.trim()).apply()
+
     var themeMode: String
         get() = prefs.getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
         set(value) = prefs.edit().putString(KEY_THEME_MODE, value).apply()
@@ -143,6 +147,7 @@ class AppPreferences(context: Context) {
                 if (hashPassword(salt, passwordInput) == expectedHash) {
                     currentUsername = cleanUser
                     nickname = obj.optString("nickname", cleanUser)
+                    avatarPhotoPath = obj.optString("avatarPath", "")
                     isGuest = false
                     isLoggedIn = true
                     return AuthResult.Success
@@ -155,6 +160,7 @@ class AppPreferences(context: Context) {
     fun signInAsGuest(defaultName: String) {
         currentUsername = "guest"
         nickname = defaultName
+        avatarPhotoPath = ""
         isGuest = true
         isLoggedIn = true
     }
@@ -164,6 +170,28 @@ class AppPreferences(context: Context) {
         isGuest = false
         currentUsername = ""
         nickname = ""
+        avatarPhotoPath = ""
+    }
+
+    fun updateAvatarPath(path: String?) {
+        val clean = path?.trim().orEmpty()
+        avatarPhotoPath = clean
+        val username = currentUsername
+        if (!isGuest && username.isNotEmpty()) {
+            val accounts = readAccountsArray()
+            var changed = false
+            for (i in 0 until accounts.length()) {
+                val obj = accounts.optJSONObject(i) ?: continue
+                if (obj.optString("username") == username) {
+                    obj.put("avatarPath", clean)
+                    changed = true
+                    break
+                }
+            }
+            if (changed) {
+                prefs.edit().putString(KEY_ACCOUNTS_JSON, accounts.toString()).apply()
+            }
+        }
     }
 
     fun updateNickname(newNickname: String): Boolean {
@@ -331,19 +359,25 @@ class AppPreferences(context: Context) {
                     id = obj.optString("id"),
                     title = obj.optString("title"),
                     note = obj.optString("note"),
-                    loggedAtMillis = obj.optLong("loggedAtMillis")
+                    loggedAtMillis = obj.optLong("loggedAtMillis"),
+                    scheduledAtMillis = obj.optLong("scheduledAtMillis", 0L)
                 )
             )
         }
         return result.sortedByDescending { it.loggedAtMillis }
     }
 
-    fun addReminder(title: String, note: String): MaintenanceReminder {
+    fun addReminder(
+        title: String,
+        note: String,
+        scheduledAtMillis: Long = 0L
+    ): MaintenanceReminder {
         val item = MaintenanceReminder(
             id = UUID.randomUUID().toString(),
             title = title.trim(),
             note = note.trim(),
-            loggedAtMillis = System.currentTimeMillis()
+            loggedAtMillis = System.currentTimeMillis(),
+            scheduledAtMillis = scheduledAtMillis
         )
         val list = getReminders().toMutableList()
         list.add(0, item)
@@ -364,6 +398,7 @@ class AppPreferences(context: Context) {
                 put("title", item.title)
                 put("note", item.note)
                 put("loggedAtMillis", item.loggedAtMillis)
+                put("scheduledAtMillis", item.scheduledAtMillis)
             })
         }
         prefs.edit().putString(KEY_REMINDERS_JSON, arr.toString()).apply()
@@ -429,6 +464,7 @@ class AppPreferences(context: Context) {
         private const val KEY_IS_GUEST = "is_guest"
         private const val KEY_NICKNAME = "nickname"
         private const val KEY_CURRENT_USER = "current_user"
+        private const val KEY_AVATAR_PATH = "avatar_photo_path"
         private const val KEY_ACCOUNTS_JSON = "accounts_json"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_WAVE_ENABLED = "wave_enabled"

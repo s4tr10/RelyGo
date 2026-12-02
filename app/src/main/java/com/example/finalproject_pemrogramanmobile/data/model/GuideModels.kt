@@ -86,5 +86,6 @@ data class MaintenanceReminder(
     val id: String,
     val title: String,
     val note: String,
-    val loggedAtMillis: Long
+    val loggedAtMillis: Long,
+    val scheduledAtMillis: Long = 0L
 )

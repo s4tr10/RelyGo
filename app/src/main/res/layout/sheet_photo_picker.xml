@@ -17,6 +17,7 @@
         android:background="@color/rely_stroke_subtle" />
 
     <TextView
+        android:id="@+id/tvSheetPhotoTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
@@ -110,6 +111,44 @@
             android:contentDescription="@null"
             android:src="@drawable/ic_chevron_right"
             app:tint="@color/rely_text_secondary" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rowRemovePhoto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_input_box"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="60dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_surface"
+            android:backgroundTint="@color/rely_status_danger_bg"
+            android:contentDescription="@null"
+            android:padding="8dp"
+            android:src="@drawable/ic_delete"
+            app:tint="@color/rely_status_danger" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:text="@string/profile_remove_photo"
+            android:textColor="@color/rely_status_danger"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton

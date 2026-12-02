@@ -12,10 +12,12 @@ import com.example.finalproject_pemrogramanmobile.data.local.GuideRepository
 import com.example.finalproject_pemrogramanmobile.data.model.PointActionType
 import com.example.finalproject_pemrogramanmobile.data.model.PointsRules
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentGuideCompleteBinding
+import com.example.finalproject_pemrogramanmobile.notifications.ReminderNotificationHelper
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animatePointsCount
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
+import java.util.Calendar
 
 class GuideCompleteFragment : Fragment() {
 
@@ -98,10 +100,19 @@ class GuideCompleteFragment : Fragment() {
             binding.btnSaveReminder.visibility = View.VISIBLE
             binding.btnSaveReminder.attachApplePress(scaleDown = 0.98f)
             binding.btnSaveReminder.setOnClickListener {
-                act.prefs.addReminder(
+                val nextWeek = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, 7)
+                    set(Calendar.HOUR_OF_DAY, 9)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                val saved = act.prefs.addReminder(
                     title = guide.defaultReminderTitle(lang),
-                    note = guide.defaultReminderNote(lang)
+                    note = guide.defaultReminderNote(lang),
+                    scheduledAtMillis = nextWeek
                 )
+                ReminderNotificationHelper.scheduleReminder(requireContext(), saved)
                 act.prefs.awardPoints(
                     type = PointActionType.REMINDER_SAVED,
                     dedupKey = "reminder_save",

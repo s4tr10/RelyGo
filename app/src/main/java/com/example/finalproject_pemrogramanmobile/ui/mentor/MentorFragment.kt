@@ -112,6 +112,24 @@ class MentorFragment : Fragment() {
             stackFromEnd = true
         }
         binding.rvChat.adapter = adapter
+        binding.rvChat.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, oldBottom ->
+            if (bottom < oldBottom && messages.isNotEmpty()) {
+                binding.rvChat.post {
+                    if (_binding != null && messages.isNotEmpty()) {
+                        binding.rvChat.scrollToPosition(messages.lastIndex)
+                    }
+                }
+            }
+        }
+        binding.etMentorMessage.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus && messages.isNotEmpty()) {
+                binding.rvChat.postDelayed({
+                    if (isAdded && _binding != null && messages.isNotEmpty()) {
+                        binding.rvChat.scrollToPosition(messages.lastIndex)
+                    }
+                }, 140L)
+            }
+        }
 
         messages.clear()
         messages.addAll(act.prefs.getChatHistory())

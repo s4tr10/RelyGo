@@ -45,7 +45,7 @@ RelyGo memanfaatkan sensor fisik perangkat keras yang ada di ponsel Android untu
 | **Pindai Dinding** | Magnetometer | Mengukur perubahan medan magnet (mikrotesla) di permukaan dinding sebagai pengecekan awal keberadaan logam atau pipa sebelum mengebor. Bukan alat uji listrik bersertifikat. |
 | **Lampu Kerja** | Sensor Cahaya + Lampu Kilat Kamera | Membaca tingkat pencahayaan sekitar (lux) secara langsung dan menyalakan senter kamera sebagai lampu kerja. |
 | **Cek Suara** | Mikrofon | Mengukur tingkat kebisingan (desibel) dan frekuensi puncak (Hz) secara langsung di layar untuk mendengar suara mesin atau dengung komponen. Audio tidak direkam maupun diunggah. |
-| **Kontrol Lambaian** | Sensor Jarak Dekat (Proximity) | Membaca lambaian tangan 2 sampai 5 cm di atas layar untuk berpindah ke langkah panduan berikutnya tanpa menyentuh layar saat tangan kotor. |
+| **Kontrol Lambaian** | Sensor Jarak Dekat + Sensor Cahaya | Membaca lambaian tangan maupun bayangan 2 sampai 5 cm di atas layar untuk berpindah ke langkah panduan berikutnya tanpa menyentuh layar saat tangan kotor. |
 
 ### 3. Sekitar & Navigasi Rute GPS di Dalam Aplikasi
 
@@ -62,8 +62,8 @@ RelyGo memanfaatkan sensor fisik perangkat keras yang ada di ponsel Android untu
 ### 5. Poin RelyGo, Pride Log, Pengingat & Pengaturan
 
 - **Poin RelyGo**: Pengguna memperoleh poin lokal saat membuka aplikasi harian, menyelesaikan panduan, memakai perkakas saku, bertanya ke Mentor, atau menyimpan pengingat.
-- **Pride Log & Pengingat Perawatan**: Mencatat panduan yang pernah diselesaikan beserta jadwal cek rutin (misalnya ganti oli atau cek tekanan ban).
-- **Bahasa & Tampilan**: Mendukung Bahasa Indonesia dan English, serta mode Terang, Gelap, atau Ikuti Sistem. Semua data profil, riwayat chat, poin, dan pengingat disimpan secara lokal di perangkat.
+- **Pride Log & Pengingat Perawatan**: Mencatat panduan yang pernah diselesaikan beserta jadwal cek rutin yang bisa dijadwalkan sebagai notifikasi HP pada tanggal dan jam tertentu.
+- **Profil, Foto & Pengaturan**: Pengguna bisa mengganti nama panggilan dan foto profil, memilih Bahasa Indonesia atau English, serta memakai mode Terang, Gelap, atau Ikuti Sistem. Semua data profil, riwayat chat, poin, dan pengingat disimpan secara lokal di perangkat.
 
 ## Teknologi yang Digunakan
 
@@ -127,7 +127,7 @@ Untuk menjalankan seluruh unit test JVM secara lokal:
   ./gradlew testDebugUnitTest
   ```
 
-Saat terakhir kali diuji (`./gradlew.bat --offline :app:testDebugUnitTest :app:assembleDebug`), seluruh 25 unit test pada 6 file uji lulus dan APK debug berhasil dibuat.
+Saat terakhir kali diuji (`./gradlew.bat --offline :app:testDebugUnitTest :app:assembleDebug`), seluruh 27 unit test pada 6 file uji lulus dan APK debug berhasil dibuat.
 
 ## Izin Aplikasi & Privasi
 
@@ -135,6 +135,7 @@ Saat terakhir kali diuji (`./gradlew.bat --offline :app:testDebugUnitTest :app:a
 | :--- | :--- |
 | `INTERNET` & `ACCESS_NETWORK_STATE` | Memuat peta sekitar, mencari tempat terdekat (OpenStreetMap), menghitung rute OSRM, cuaca ringkas, dan mengirim pertanyaan ke AI Mentor. |
 | `ACCESS_FINE_LOCATION` & `ACCESS_COARSE_LOCATION` | Membaca koordinat GPS perangkat untuk fitur Sekitar dan pelacakan navigasi rute. |
-| `CAMERA` | Menyalakan senter pada Lampu Kerja dan mengambil foto kerusakan untuk ditanyakan ke AI Mentor. |
+| `CAMERA` | Menyalakan senter pada Lampu Kerja, mengambil foto kerusakan untuk AI Mentor, dan mengambil foto profil lokal. |
 | `RECORD_AUDIO` | Membaca tingkat kebisingan (dB) dan frekuensi suara secara langsung pada alat Cek Suara tanpa menyimpan atau mengunggah rekaman suara. |
 | `VIBRATE` | Memberikan umpan balik getar ringan saat kontrol lambaian tangan mendeteksi gestur. |
+| `POST_NOTIFICATIONS` & `RECEIVE_BOOT_COMPLETED` | Menampilkan notifikasi pengingat perawatan tepat waktu di HP dan menjadwalkan ulang pengingat setelah perangkat dinyalakan ulang. |

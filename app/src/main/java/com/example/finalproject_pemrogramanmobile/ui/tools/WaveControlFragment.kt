@@ -4,17 +4,21 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentToolWaveBinding
 import com.example.finalproject_pemrogramanmobile.sensors.WaveControlEngine
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
 
 class WaveControlFragment : Fragment() {
 
     private var _binding: FragmentToolWaveBinding? = null
     private val binding get() = _binding!!
     private lateinit var engine: WaveControlEngine
+    private var waveCount = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -46,6 +50,14 @@ class WaveControlFragment : Fragment() {
             act.prefs.autoTtsOnWave = isChecked
         }
 
+        val statusRes = when {
+            engine.hasProximitySensor() && engine.hasLightSensor() -> R.string.wave_sensors_both
+            engine.hasProximitySensor() -> R.string.wave_sensors_prox
+            engine.hasLightSensor() -> R.string.wave_sensors_light
+            else -> R.string.tool_sensor_unavailable
+        }
+        binding.tvWaveSensorStatus.setText(statusRes)
+
         if (!engine.isSupported()) {
             binding.tvWaveLastEvent.setText(R.string.tool_sensor_unavailable)
         }
@@ -57,12 +69,41 @@ class WaveControlFragment : Fragment() {
             engine.start(
                 onNext = {
                     if (isAdded && _binding != null) {
-                        binding.tvWaveLastEvent.setText(R.string.wave_last_next)
+                        waveCount++
+                        binding.tvWaveLastEvent.text = getString(R.string.wave_last_next_count, waveCount)
+                        binding.tvWaveLastEvent.setTextColor(
+                            ContextCompat.getColor(requireContext(), R.color.rely_points_text)
+                        )
+                        AppleMotion.animatePopIn(binding.tvWaveLastEvent)
                     }
                 },
                 onRepeat = {
                     if (isAdded && _binding != null) {
-                        binding.tvWaveLastEvent.setText(R.string.wave_last_repeat)
+                        waveCount++
+                        binding.tvWaveLastEvent.text = getString(R.string.wave_last_repeat_count, waveCount)
+                        binding.tvWaveLastEvent.setTextColor(
+                            ContextCompat.getColor(requireContext(), R.color.rely_brand_accent)
+                        )
+                        AppleMotion.animatePopIn(binding.tvWaveLastEvent)
+                    }
+                },
+                onNearChanged = { near ->
+                    if (isAdded && _binding != null) {
+                        val ctx = requireContext()
+                        val wellBg = if (near) R.color.rely_points_bg else R.color.rely_bg_surface_muted
+                        val tintColor = if (near) R.color.rely_points_text else R.color.rely_brand_primary
+                        binding.ivWaveIndicator.backgroundTintList =
+                            ContextCompat.getColorStateList(ctx, wellBg)
+                        ImageViewCompat.setImageTintList(
+                            binding.ivWaveIndicator,
+                            ContextCompat.getColorStateList(ctx, tintColor)
+                        )
+                        if (near) {
+                            binding.tvWaveLastEvent.setText(R.string.wave_hand_detected)
+                            binding.tvWaveLastEvent.setTextColor(
+                                ContextCompat.getColor(ctx, R.color.rely_text_primary)
+                            )
+                        }
                     }
                 }
             )

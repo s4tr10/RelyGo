@@ -6,7 +6,10 @@ import com.example.finalproject_pemrogramanmobile.sensors.SensorMath
 import com.example.finalproject_pemrogramanmobile.sensors.SoundStatus
 import com.example.finalproject_pemrogramanmobile.sensors.SpiritLevelStatus
 import com.example.finalproject_pemrogramanmobile.sensors.WallScanStatus
+import com.example.finalproject_pemrogramanmobile.sensors.WaveAction
+import com.example.finalproject_pemrogramanmobile.sensors.WaveGestureDetector
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
@@ -75,5 +78,45 @@ class SensorMathTest {
     fun haversineDistanceIsAccurateForKnownPair() {
         val dist = SensorMath.haversineDistanceMeters(-6.2000, 106.8166, -6.2088, 106.8166)
         assertTrue("Expected ~978m but got $dist", dist in 940.0..1020.0)
+    }
+
+    @Test
+    fun waveDetectorTriggersNextOnQuickProximityWaveAndRepeatOnHold() {
+        val detector = WaveGestureDetector()
+
+        // Quick 200ms wave
+        assertEquals(WaveAction.NONE, detector.onProximitySample(0f, 5f, 1000L))
+        assertTrue(detector.isActiveNear())
+        assertEquals(WaveAction.NEXT, detector.onProximitySample(5f, 5f, 1200L))
+        assertFalse(detector.isActiveNear())
+
+        // Cooldown suppresses immediate bounce within 650ms
+        assertEquals(WaveAction.NONE, detector.onProximitySample(0f, 5f, 1300L))
+        assertEquals(WaveAction.NONE, detector.onProximitySample(5f, 5f, 1400L))
+
+        // Hold >= 1100ms triggers REPEAT via checkHoldElapsed without duplicating on release
+        assertEquals(WaveAction.NONE, detector.onProximitySample(0f, 5f, 2200L))
+        assertEquals(WaveAction.REPEAT, detector.checkHoldElapsed(3350L))
+        assertEquals(WaveAction.NONE, detector.onProximitySample(5f, 5f, 3500L))
+    }
+
+    @Test
+    fun waveDetectorSupportsLightShadowAndDeduplicatesDualSensors() {
+        val detector = WaveGestureDetector()
+
+        // Establish 200 lux room baseline
+        assertEquals(WaveAction.NONE, detector.onLightSample(200f, 1000L))
+        assertEquals(WaveAction.NONE, detector.onLightSample(195f, 1100L))
+
+        // Hand shadow drops light below 52% and both proximity + light fire together
+        assertEquals(WaveAction.NONE, detector.onLightSample(40f, 1200L))
+        assertEquals(WaveAction.NONE, detector.onProximitySample(0f, 5f, 1220L))
+        assertTrue(detector.isActiveNear())
+
+        // Proximity clears first -> still near because light shadow holds until light recovers
+        assertEquals(WaveAction.NONE, detector.onProximitySample(5f, 5f, 1350L))
+        assertTrue(detector.isActiveNear())
+        assertEquals(WaveAction.NEXT, detector.onLightSample(190f, 1450L))
+        assertFalse(detector.isActiveNear())
     }
 }

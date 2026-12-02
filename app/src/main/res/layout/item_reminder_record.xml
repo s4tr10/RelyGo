@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="68dp"
+        android:minHeight="72dp"
         android:orientation="horizontal"
         android:paddingStart="14dp"
         android:paddingTop="12dp"
@@ -21,10 +21,11 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@drawable/bg_icon_well"
+            android:backgroundTint="@color/rely_status_caution_bg"
             android:contentDescription="@null"
             android:padding="10dp"
             android:src="@drawable/ic_bell"
-            app:tint="@color/rely_brand_primary" />
+            app:tint="@color/rely_status_caution" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -48,7 +49,28 @@
                 android:layout_marginTop="2dp"
                 android:textColor="@color/rely_text_secondary"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvReminderSchedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/rely_points_text"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnTestReminder"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_reminder_test"
+            android:padding="12dp"
+            android:src="@drawable/ic_bell"
+            app:tint="@color/rely_brand_accent" />
 
         <ImageButton
             android:id="@+id/btnDeleteReminder"
@@ -56,6 +78,7 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_delete"
+            android:padding="12dp"
             android:src="@drawable/ic_delete"
             app:tint="@color/rely_status_danger" />
     </LinearLayout>

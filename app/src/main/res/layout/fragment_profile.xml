@@ -38,16 +38,41 @@
                 android:layout_gravity="center"
                 android:background="@drawable/bg_avatar_halo" />
 
-            <TextView
-                android:id="@+id/tvAvatarMonogram"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAvatarCircle"
                 android:layout_width="94dp"
                 android:layout_height="94dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_avatar_circle"
-                android:gravity="center"
-                android:textColor="@color/rely_card_on_dark"
-                android:textSize="34sp"
-                android:textStyle="bold" />
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="47dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <TextView
+                        android:id="@+id/tvAvatarMonogram"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_avatar_circle"
+                        android:gravity="center"
+                        android:textColor="@color/rely_card_on_dark"
+                        android:textSize="34sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/ivProfileAvatar"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/cd_edit_avatar_photo"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <ImageButton
                 android:id="@+id/btnEditAvatar"
@@ -55,7 +80,8 @@
                 android:layout_height="48dp"
                 android:layout_gravity="bottom|end"
                 android:background="@android:color/transparent"
-                android:contentDescription="@string/cd_edit_profile"
+                android:contentDescription="@string/cd_edit_avatar_photo"
+                android:elevation="2dp"
                 android:padding="6dp"
                 android:src="@drawable/ic_edit"
                 app:tint="@color/rely_text_primary" />

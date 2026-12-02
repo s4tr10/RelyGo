@@ -322,4 +322,33 @@
     <string name="profile_stat_guides">Panduan</string>
     <string name="profile_stat_reminders">Pengingat</string>
     <string name="complete_total_label">Total Poin RelyGo</string>
+
+    <!-- QA Fixes: Wave, Notifications & Profile Photo -->
+    <string name="wave_sensors_both">Sensor Jarak + Cahaya</string>
+    <string name="wave_sensors_prox">Sensor Jarak Dekat</string>
+    <string name="wave_sensors_light">Sensor Bayangan Cahaya</string>
+    <string name="wave_hand_detected">Tangan terdeteksi, angkat untuk Lanjut atau tahan 1,1 dtk untuk Ulangi...</string>
+    <string name="wave_last_next_count">Lambaian #%1$d: Pemicu Lanjut aktif</string>
+    <string name="wave_last_repeat_count">Lambaian #%1$d: Pemicu Ulangi aktif</string>
+
+    <string name="reminder_channel_name">Pengingat Perawatan</string>
+    <string name="reminder_channel_desc">Notifikasi jadwal perawatan kendaraan dan rumah dari RelyGo.</string>
+    <string name="reminder_notif_default_body">Waktunya cek jadwal perawatan yang sudah kamu simpan di RelyGo.</string>
+    <string name="reminder_schedule_label">Waktu Notifikasi</string>
+    <string name="reminder_preset_1m">1 mnt</string>
+    <string name="reminder_preset_1h">1 jam</string>
+    <string name="reminder_preset_tomorrow">Besok 09:00</string>
+    <string name="reminder_preset_1w">1 minggu</string>
+    <string name="reminder_pick_custom">Ubah</string>
+    <string name="reminder_scheduled_fmt">Notifikasi: %1$s</string>
+    <string name="reminder_toast_scheduled">Pengingat dijadwalkan pada %1$s</string>
+    <string name="reminder_toast_perm_denied">Izin notifikasi ditolak. Pengingat hanya tersimpan di aplikasi.</string>
+    <string name="cd_reminder_test">Kirim tes notifikasi ke HP</string>
+
+    <string name="profile_photo_sheet_title">Ubah foto profil</string>
+    <string name="profile_remove_photo">Hapus foto saat ini</string>
+    <string name="cd_edit_avatar_photo">Ganti foto profil</string>
+    <string name="profile_photo_saved">Foto profil diperbarui</string>
+    <string name="profile_photo_removed">Foto profil dihapus</string>
+    <string name="profile_photo_error">Foto gagal dimuat. Coba pilih gambar lain.</string>
 </resources>

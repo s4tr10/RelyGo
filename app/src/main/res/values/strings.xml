@@ -322,4 +322,33 @@
     <string name="profile_stat_guides">Guides</string>
     <string name="profile_stat_reminders">Reminders</string>
     <string name="complete_total_label">Total RelyPoints</string>
+
+    <!-- QA Fixes: Wave, Notifications & Profile Photo -->
+    <string name="wave_sensors_both">Proximity + Light Sensor</string>
+    <string name="wave_sensors_prox">Proximity Sensor</string>
+    <string name="wave_sensors_light">Light Shadow Sensor</string>
+    <string name="wave_hand_detected">Hand detected, release for Next or hold 1.1s to Repeat...</string>
+    <string name="wave_last_next_count">Wave #%1$d: Next step triggered</string>
+    <string name="wave_last_repeat_count">Wave #%1$d: Hold to repeat triggered</string>
+
+    <string name="reminder_channel_name">Maintenance Reminders</string>
+    <string name="reminder_channel_desc">Scheduled vehicle and home maintenance alerts from RelyGo.</string>
+    <string name="reminder_notif_default_body">Time for your scheduled RelyGo maintenance check.</string>
+    <string name="reminder_schedule_label">Notification Time</string>
+    <string name="reminder_preset_1m">1 min</string>
+    <string name="reminder_preset_1h">1 hour</string>
+    <string name="reminder_preset_tomorrow">Tomorrow 09:00</string>
+    <string name="reminder_preset_1w">1 week</string>
+    <string name="reminder_pick_custom">Change</string>
+    <string name="reminder_scheduled_fmt">Notify: %1$s</string>
+    <string name="reminder_toast_scheduled">Reminder scheduled for %1$s</string>
+    <string name="reminder_toast_perm_denied">Notification permission was denied. Reminder saved in app only.</string>
+    <string name="cd_reminder_test">Send test phone notification</string>
+
+    <string name="profile_photo_sheet_title">Update profile photo</string>
+    <string name="profile_remove_photo">Remove current photo</string>
+    <string name="cd_edit_avatar_photo">Change profile photo</string>
+    <string name="profile_photo_saved">Profile photo updated</string>
+    <string name="profile_photo_removed">Profile photo removed</string>
+    <string name="profile_photo_error">Could not load that image. Please try another photo.</string>
 </resources>
