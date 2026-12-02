@@ -118,10 +118,20 @@ object ReminderNotificationHelper {
     fun rescheduleAll(context: Context) {
         val appCtx = context.applicationContext
         ensureChannel(appCtx)
+        val prefs = AppPreferences(appCtx)
+        if (!prefs.isLoggedIn) return
         val now = System.currentTimeMillis()
-        val reminders = AppPreferences(appCtx).getReminders()
+        val reminders = prefs.getReminders()
         reminders.filter { it.scheduledAtMillis > now }.forEach { reminder ->
             scheduleReminder(appCtx, reminder)
+        }
+    }
+
+    fun cancelAllForCurrentUser(context: Context) {
+        val appCtx = context.applicationContext
+        val reminders = AppPreferences(appCtx).getReminders()
+        reminders.forEach { reminder ->
+            cancelReminder(appCtx, reminder.id)
         }
     }
 

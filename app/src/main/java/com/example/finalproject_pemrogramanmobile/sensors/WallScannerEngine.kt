@@ -37,6 +37,7 @@ class WallScannerEngine(private val context: Context) : SensorEventListener {
 
     fun calibrateBaseline() {
         baselineUt = currentTotalUt
+        onReading?.invoke(currentTotalUt, 0f, WallScanStatus.CLEAR)
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -62,18 +63,22 @@ class WallScannerEngine(private val context: Context) : SensorEventListener {
         val now = System.currentTimeMillis()
         if (now - lastVibrateMs < 750L) return
         lastVibrateMs = now
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            vm.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createOneShot(45L, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(45L)
+        try {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(45L, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(45L)
+            }
+        } catch (_: Exception) {
         }
     }
 

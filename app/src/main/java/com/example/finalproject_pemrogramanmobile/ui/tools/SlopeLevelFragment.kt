@@ -1,9 +1,11 @@
 package com.example.finalproject_pemrogramanmobile.ui.tools
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
@@ -14,6 +16,8 @@ import com.example.finalproject_pemrogramanmobile.sensors.RoadSlopeStatus
 import com.example.finalproject_pemrogramanmobile.sensors.SensorMath
 import com.example.finalproject_pemrogramanmobile.sensors.SlopeLevelEngine
 import com.example.finalproject_pemrogramanmobile.sensors.SpiritLevelStatus
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
 
 class SlopeLevelFragment : Fragment() {
 
@@ -46,29 +50,71 @@ class SlopeLevelFragment : Fragment() {
         mode = initialMode
 
         binding.boxSlopeBackStep.visibility = if (fromStep) View.VISIBLE else View.GONE
+        binding.btnSlopeBackToStep.attachApplePress(scaleDown = 0.98f)
         binding.btnSlopeBackToStep.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
 
-        binding.toggleSlopeMode.check(
-            if (mode == SlopeToolMode.SPIRIT_LEVEL) R.id.btnSlopeSpirit else R.id.btnSlopeRoad
-        )
-        binding.toggleSlopeMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            mode = if (checkedId == R.id.btnSlopeSpirit) {
-                SlopeToolMode.SPIRIT_LEVEL
+        fun renderModeSegment() {
+            val ctx = requireContext()
+            val activeColor = ContextCompat.getColor(ctx, R.color.rely_text_primary)
+            val inactiveColor = ContextCompat.getColor(ctx, R.color.rely_text_secondary)
+            val isSpirit = mode == SlopeToolMode.SPIRIT_LEVEL
+            if (isSpirit) {
+                binding.btnSlopeSpirit.setBackgroundResource(R.drawable.bg_segmented_active)
+                binding.btnSlopeSpirit.setTextColor(activeColor)
+                binding.btnSlopeRoad.background = null
+                binding.btnSlopeRoad.setTextColor(inactiveColor)
             } else {
-                SlopeToolMode.ROAD_SLOPE
+                binding.btnSlopeRoad.setBackgroundResource(R.drawable.bg_segmented_active)
+                binding.btnSlopeRoad.setTextColor(activeColor)
+                binding.btnSlopeSpirit.background = null
+                binding.btnSlopeSpirit.setTextColor(inactiveColor)
             }
-            renderState(lastPitch, lastRoll, lastTotal)
         }
 
-        binding.btnCalibrateZero.setOnClickListener { engine.calibrateZero() }
-        binding.btnResetZero.setOnClickListener { engine.resetCalibration() }
+        renderModeSegment()
+        binding.btnSlopeRoad.attachApplePress(scaleDown = 0.97f)
+        binding.btnSlopeSpirit.attachApplePress(scaleDown = 0.97f)
+        binding.btnCalibrateZero.attachApplePress(scaleDown = 0.98f)
+        binding.btnResetZero.attachApplePress(scaleDown = 0.98f)
+
+        binding.btnSlopeRoad.setOnClickListener {
+            if (mode != SlopeToolMode.ROAD_SLOPE) {
+                mode = SlopeToolMode.ROAD_SLOPE
+                renderModeSegment()
+                renderState(lastPitch, lastRoll, lastTotal)
+            }
+        }
+        binding.btnSlopeSpirit.setOnClickListener {
+            if (mode != SlopeToolMode.SPIRIT_LEVEL) {
+                mode = SlopeToolMode.SPIRIT_LEVEL
+                renderModeSegment()
+                renderState(lastPitch, lastRoll, lastTotal)
+            }
+        }
+
+        binding.tvSlopeDegrees.text = getString(R.string.slope_degrees_fmt, 0f)
+        binding.btnResetZero.isEnabled = engine.isCalibrated
+
+        binding.btnCalibrateZero.setOnClickListener {
+            engine.calibrateZero()
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            binding.btnResetZero.isEnabled = true
+            Toast.makeText(requireContext(), R.string.slope_calibrated_toast, Toast.LENGTH_SHORT).show()
+        }
+        binding.btnResetZero.setOnClickListener {
+            engine.resetCalibration()
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            binding.btnResetZero.isEnabled = false
+            Toast.makeText(requireContext(), R.string.slope_reset_toast, Toast.LENGTH_SHORT).show()
+        }
 
         if (!engine.isSupported()) {
             binding.tvSlopeStatus.setText(R.string.tool_sensor_unavailable)
         }
+
+        animateStaggerEntrance(binding.boxSlopeSegment, binding.cardSlopeMain, binding.boxSlopeActions)
     }
 
     override fun onResume() {
@@ -91,10 +137,10 @@ class SlopeLevelFragment : Fragment() {
 
     private fun renderState(pitch: Float, roll: Float, total: Float) {
         val ctx = requireContext()
-        binding.tvSlopeDegrees.text = String.format("%.1f deg", total)
+        binding.tvSlopeDegrees.text = getString(R.string.slope_degrees_fmt, total)
         if (mode == SlopeToolMode.SPIRIT_LEVEL) {
             binding.tvSlopeAxes.visibility = View.VISIBLE
-            binding.tvSlopeAxes.text = String.format("Pitch: %.1f deg  |  Roll: %.1f deg", pitch, roll)
+            binding.tvSlopeAxes.text = getString(R.string.slope_axes_fmt, pitch, roll)
         } else {
             binding.tvSlopeAxes.visibility = View.GONE
         }

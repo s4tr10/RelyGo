@@ -351,4 +351,41 @@
     <string name="profile_photo_saved">Profile photo updated</string>
     <string name="profile_photo_removed">Profile photo removed</string>
     <string name="profile_photo_error">Could not load that image. Please try another photo.</string>
+    <string name="mentor_clear_confirm_title">Clear chat history?</string>
+    <string name="mentor_clear_confirm_body">All messages with AI Mentor on this device will be removed and cannot be undone.</string>
+    <string name="mentor_clear_confirm_btn">Clear Chat</string>
+
+    <!-- Audit Bug Fixes -->
+    <string name="slope_degrees_fmt">%1$.1f deg</string>
+    <string name="slope_axes_fmt">Pitch: %1$.1f deg  |  Roll: %2$.1f deg</string>
+    <string name="slope_calibrated_toast">Zero point calibrated to current surface.</string>
+    <string name="slope_reset_toast">Calibration reset to standard level.</string>
+    <string name="wall_calibrated_toast">Baseline calibrated to current reading.</string>
+    <string name="light_torch_error">Could not toggle flashlight right now. Another app may be using the camera.</string>
+    <string name="profile_logout_confirm_title">Log out of this account?</string>
+    <string name="profile_logout_confirm_body">Your points, Pride Log, reminders, and chat history stay saved on this phone for your account.</string>
+    <string name="profile_logout_confirm_btn">Log Out</string>
+
+    <!-- High-Value Features -->
+    <string name="all_guides_search_hint">Search guides or tools...</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="all_guides_search_empty">No guides match "%1$s". Try another keyword or clear filters.</string>
+    <string name="all_guides_search_reset">Show All Guides</string>
+    <string name="overview_tools_tap_hint">Tap each item as you gather it</string>
+    <string name="overview_tools_ready_fmt">%1$d/%2$d ready</string>
+    <string name="overview_tools_all_ready">All ready</string>
+    <string name="cd_tool_checked">Checked</string>
+    <string name="cd_tool_unchecked">Not checked</string>
+    <string name="nav_recalculating">Recalculating route from your current spot...</string>
+    <string name="nav_open_maps_short">Maps</string>
+    <string name="cd_nav_reroute">Recalculate route</string>
+    <string name="cd_nav_open_maps">Open destination in Google Maps</string>
+
+    <!-- UI/UX Polish Upgrades -->
+    <string name="settings_about_title">RelyGo v1.0</string>
+    <string name="settings_about_body">Offline-ready practical guides, sensor pocket tools, and calm AI guidance stored locally on this phone.</string>
+    <string name="wall_delta_hero_fmt">+%1$.1f uT</string>
+    <string name="cd_step_wave_badge">Open Wave Control settings</string>
+    <string name="profile_pride_empty_title">Your Pride Log starts here</string>
+    <string name="profile_reminders_empty_title">No maintenance alerts yet</string>
 </resources>

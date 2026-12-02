@@ -7,12 +7,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.data.local.GuideRepository
 import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.data.model.GuideItem
+import com.example.finalproject_pemrogramanmobile.data.model.SensorToolType
 import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualRegistry
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentGuideStepBinding
@@ -65,6 +68,13 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         binding.btnStepTool.attachApplePress(scaleDown = 0.98f)
         binding.cardStuckMentor.attachApplePress(scaleDown = 0.98f)
         binding.btnStepSpeak.attachApplePress(scaleDown = 0.96f)
+        binding.tvWaveBadge.attachApplePress(scaleDown = 0.95f)
+        binding.tvWaveBadge.setOnClickListener {
+            (activity as? MainActivity)?.openTool(
+                type = SensorToolType.WAVE_CONTROL,
+                fromGuideStep = true
+            )
+        }
 
         binding.btnStepPrev.setOnClickListener {
             stopSpeaking()
@@ -95,7 +105,9 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         }
 
         binding.btnBannerLight.setOnClickListener {
-            lightEngine.toggleTorch()
+            if (!lightEngine.toggleTorch()) {
+                Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
+            }
             binding.btnBannerLight.setText(
                 if (lightEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
             )
@@ -139,6 +151,10 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
 
         if (act.prefs.waveControlEnabled && waveEngine.isSupported()) {
             binding.tvWaveBadge.visibility = View.VISIBLE
+            binding.tvWaveBadge.setBackgroundResource(R.drawable.bg_pill_muted)
+            binding.tvWaveBadge.setTextColor(
+                ContextCompat.getColor(requireContext(), R.color.rely_text_secondary)
+            )
             waveEngine.start(
                 onNext = {
                     if (isAdded) {
@@ -148,6 +164,23 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
                 onRepeat = {
                     if (isAdded) {
                         speakCurrentStep()
+                    }
+                },
+                onNearChanged = { near ->
+                    if (isAdded && _binding != null) {
+                        val ctx = requireContext()
+                        binding.tvWaveBadge.setBackgroundResource(
+                            if (near) R.drawable.bg_pill_points else R.drawable.bg_pill_muted
+                        )
+                        binding.tvWaveBadge.setTextColor(
+                            ContextCompat.getColor(
+                                ctx,
+                                if (near) R.color.rely_points_text else R.color.rely_text_secondary
+                            )
+                        )
+                        if (near) {
+                            AppleMotion.animatePopIn(binding.tvWaveBadge)
+                        }
                     }
                 }
             )

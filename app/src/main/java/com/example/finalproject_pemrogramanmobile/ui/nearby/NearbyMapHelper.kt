@@ -87,12 +87,16 @@ object NearbyMapHelper {
     fun buildMapHtml(
         userLat: Double,
         userLon: Double,
-        places: List<NearbyPlace>
+        places: List<NearbyPlace>,
+        darkMode: Boolean = false
     ): String {
         val nearest = places.firstOrNull()
         val initialZoom = computeInitialZoom(nearest?.distanceMeters)
         val (centerLat, centerLon) = computeInitialCenter(userLat, userLon, nearest)
         val markersJson = buildMarkersJson(places)
+        val canvasBg = if (darkMode) "#121417" else "#EDE9E0"
+        val bodyClass = if (darkMode) " class=\"dark\"" else ""
+        val isDarkJs = if (darkMode) "true" else "false"
 
         return """
             <!doctype html>
@@ -100,9 +104,10 @@ object NearbyMapHelper {
             <head>
             <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
             <style>
-            html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#EDE9E0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+            html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:$canvasBg;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
             #map{position:relative;width:100%;height:100%;touch-action:none;user-select:none;overflow:hidden}
             #tiles,#pins{position:absolute;inset:0;overflow:hidden}
+            body.dark #tiles{filter:invert(93%) hue-rotate(180deg) brightness(0.92) contrast(0.94) saturate(0.85)}
             #routeSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
             .tile{position:absolute;left:0;top:0;width:256px;height:256px;pointer-events:none;opacity:0;transition:opacity .16s ease-out;will-change:transform}
             .tile.ready{opacity:1}
@@ -117,6 +122,8 @@ object NearbyMapHelper {
             .attrib{position:absolute;right:8px;bottom:6px;background:rgba(255,255,255,0.86);color:#1C1C1E;border-radius:6px;padding:2px 6px;font-size:10px;pointer-events:none;transition:opacity .2s ease}
             .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;transition:opacity .2s ease}
             .zbtn{width:34px;height:34px;border-radius:10px;border:1px solid #D6D0C4;background:#FFFFFF;color:#1C1C1E;font-size:18px;font-weight:bold;line-height:30px;padding:0;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+            body.dark #tip,body.dark .zbtn{background:#1A1C1F;color:#F5F5F7;border-color:#2E3238}
+            body.dark .attrib{background:rgba(26,28,31,0.88);color:#F5F5F7}
             .route-flow{animation:routeFlow 1.5s linear infinite}
             @keyframes mePulse{0%{transform:scale(0.65);opacity:0.85}75%{transform:scale(1.35);opacity:0}100%{transform:scale(1.35);opacity:0}}
             @keyframes routeFlow{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
@@ -126,7 +133,7 @@ object NearbyMapHelper {
             }
             </style>
             </head>
-            <body>
+            <body$bodyClass>
             <div id="map">
               <div id="tiles"></div>
               <svg id="routeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -139,7 +146,7 @@ object NearbyMapHelper {
               </div>
             </div>
             <script>
-            var uLat=$userLat,uLon=$userLon,cLat=$centerLat,cLon=$centerLon,z=$initialZoom;
+            var isDark=$isDarkJs,uLat=$userLat,uLon=$userLon,cLat=$centerLat,cLon=$centerLon,z=$initialZoom;
             var initCLat=cLat,initCLon=cLon,initZ=z;
             var pins=$markersJson;
             var routePts=[],destPin=null,routeFallback=false,navMode=false,padTop=0,padBottom=0;
@@ -218,9 +225,14 @@ object NearbyMapHelper {
               }
               var dStr=pts.join(' ');
               if(routeFallback){
-                routeSvg.innerHTML='<polyline points="'+dStr+'" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/><polyline points="'+dStr+'" fill="none" stroke="#A64D14" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8"/>';
+                var fCase=isDark?'#1A1C1F':'#FFFFFF';
+                var fLine=isDark?'#E08643':'#A64D14';
+                routeSvg.innerHTML='<polyline points="'+dStr+'" fill="none" stroke="'+fCase+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/><polyline points="'+dStr+'" fill="none" stroke="'+fLine+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8"/>';
               }else{
-                routeSvg.innerHTML='<polyline points="'+dStr+'" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.95"/><polyline points="'+dStr+'" fill="none" stroke="#007AFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline class="route-flow" points="'+dStr+'" fill="none" stroke="#7AC0FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 18"/>';
+                var rCase=isDark?'#0D1B2A':'#FFFFFF';
+                var rLine=isDark?'#3898FF':'#007AFF';
+                var rFlow=isDark?'#A8D4FF':'#7AC0FF';
+                routeSvg.innerHTML='<polyline points="'+dStr+'" fill="none" stroke="'+rCase+'" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.95"/><polyline points="'+dStr+'" fill="none" stroke="'+rLine+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline class="route-flow" points="'+dStr+'" fill="none" stroke="'+rFlow+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 18"/>';
               }
             }
             function render(){

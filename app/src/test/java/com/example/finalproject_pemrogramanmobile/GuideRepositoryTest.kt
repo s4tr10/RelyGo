@@ -76,4 +76,27 @@ class GuideRepositoryTest {
         assertEquals(47, totalSteps)
         assertEquals(StepVisualId.entries.size, resolved.size)
     }
+
+    @Test
+    fun searchMatchesBilingualTitlesToolsAndCategoryFilter() {
+        val tieHits = GuideRepository.search("dasi")
+        assertTrue(tieHits.any { it.id == "tie_necktie" })
+
+        val tireEnHits = GuideRepository.search("flat tire")
+        assertTrue(tireEnHits.any { it.id == "flat_tire" })
+
+        val multiWordHits = GuideRepository.search("ganti ban")
+        assertTrue(multiWordHits.any { it.id == "flat_tire" })
+
+        val toolHits = GuideRepository.search("dongkrak", GuideCategory.ROAD)
+        assertTrue(toolHits.any { it.id == "flat_tire" })
+
+        val mcbHits = GuideRepository.search("MCB")
+        assertTrue(mcbHits.any { it.id == "power_trips" })
+
+        val mismatchedCategory = GuideRepository.search("dasi", GuideCategory.HOME)
+        assertTrue(mismatchedCategory.isEmpty())
+
+        assertEquals(GuideRepository.getByCategory(GuideCategory.HOME), GuideRepository.search("   ", GuideCategory.HOME))
+    }
 }

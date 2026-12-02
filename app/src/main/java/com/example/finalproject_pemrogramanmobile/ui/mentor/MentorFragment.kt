@@ -26,6 +26,7 @@ import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.data.model.ChatMessage
 import com.example.finalproject_pemrogramanmobile.data.model.PointActionType
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentMentorBinding
+import com.example.finalproject_pemrogramanmobile.databinding.SheetConfirmClearChatBinding
 import com.example.finalproject_pemrogramanmobile.databinding.SheetPhotoPickerBinding
 import com.example.finalproject_pemrogramanmobile.network.GeminiMentorClient
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
@@ -195,16 +196,38 @@ class MentorFragment : Fragment() {
     private fun syncTopBarClearAction() {
         val act = activity as? MainActivity ?: return
         if (messages.isNotEmpty()) {
-            act.setTopBarTextAction(getString(R.string.mentor_clear)) {
-                messages.clear()
-                act.prefs.saveChatHistory(emptyList())
-                hasStepPrefill = false
-                renderMessages()
-                syncTopBarClearAction()
+            act.setTopBarTextAction(
+                label = getString(R.string.mentor_clear),
+                isDestructive = true
+            ) {
+                showClearChatConfirmSheet(act)
             }
         } else {
             act.clearTopBarActions()
         }
+    }
+
+    private fun showClearChatConfirmSheet(act: MainActivity) {
+        val dialog = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_RelyGo_BottomSheet)
+        val sheetBinding = SheetConfirmClearChatBinding.inflate(layoutInflater)
+
+        sheetBinding.btnSheetClearCancel.attachApplePress(scaleDown = 0.98f)
+        sheetBinding.btnSheetClearCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        sheetBinding.btnSheetClearConfirm.attachApplePress(scaleDown = 0.98f)
+        sheetBinding.btnSheetClearConfirm.setOnClickListener {
+            dialog.dismiss()
+            messages.clear()
+            act.prefs.saveChatHistory(emptyList())
+            hasStepPrefill = false
+            renderMessages()
+            syncTopBarClearAction()
+        }
+
+        dialog.setContentView(sheetBinding.root)
+        dialog.show()
     }
 
     private fun updateNoticeBanner() {
@@ -328,13 +351,15 @@ class MentorFragment : Fragment() {
 
         val apiKey = act.prefs.getEffectiveGeminiApiKey()
         val lang = act.prefs.language
+        val priorHistory = messages.dropLast(1).takeLast(10)
 
         Thread {
             val reply = GeminiMentorClient.askMentor(
                 apiKey = apiKey,
                 userPrompt = promptText,
                 language = lang,
-                imagePath = photo
+                imagePath = photo,
+                history = priorHistory
             )
             activity?.runOnUiThread {
                 if (!isAdded || _binding == null) return@runOnUiThread

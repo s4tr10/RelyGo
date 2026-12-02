@@ -5,6 +5,7 @@ import com.example.finalproject_pemrogramanmobile.data.model.GuideItem
 import com.example.finalproject_pemrogramanmobile.data.model.GuideStep
 import com.example.finalproject_pemrogramanmobile.data.model.SensorToolType
 import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
+import java.util.Locale
 
 object GuideRepository {
 
@@ -15,6 +16,31 @@ object GuideRepository {
     }
 
     fun getById(id: String): GuideItem? = guides.firstOrNull { it.id == id }
+
+    fun search(query: String, category: GuideCategory? = null): List<GuideItem> {
+        val scoped = getByCategory(category)
+        val terms = query.trim()
+            .lowercase(Locale.US)
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+        if (terms.isEmpty()) return scoped
+
+        return scoped.filter { guide ->
+            val corpus = buildString {
+                append(guide.titleEn).append(' ')
+                append(guide.titleId).append(' ')
+                append(guide.summaryEn).append(' ')
+                append(guide.summaryId).append(' ')
+                append(guide.toolsNeededEn.joinToString(" ")).append(' ')
+                append(guide.toolsNeededId.joinToString(" ")).append(' ')
+                guide.steps.forEach { step ->
+                    append(step.titleEn).append(' ')
+                    append(step.titleId).append(' ')
+                }
+            }.lowercase(Locale.US)
+            terms.all { term -> corpus.contains(term) }
+        }
+    }
 
     private val guides: List<GuideItem> = listOf(
         // 1. DAILY LOOK

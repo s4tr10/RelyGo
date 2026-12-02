@@ -11,7 +11,6 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val rotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     private val accelSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    private val gyroSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
 
     private var onReading: ((pitchDeg: Float, rollDeg: Float, totalSlopeDeg: Float) -> Unit)? = null
     private var rawPitch = 0f
@@ -21,6 +20,9 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
     private var filteredPitch = 0f
     private var filteredRoll = 0f
     private var hasInitial = false
+
+    val isCalibrated: Boolean
+        get() = zeroPitch != 0f || zeroRoll != 0f
 
     private val rotationMatrix = FloatArray(9)
     private val orientationAngles = FloatArray(3)
@@ -35,9 +37,6 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
         } else if (accelSensor != null) {
             sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI)
         }
-        if (gyroSensor != null) {
-            sensorManager.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_UI)
-        }
     }
 
     fun stop() {
@@ -48,11 +47,15 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
     fun calibrateZero() {
         zeroPitch = rawPitch
         zeroRoll = rawRoll
+        hasInitial = false
+        emitFiltered()
     }
 
     fun resetCalibration() {
         zeroPitch = 0f
         zeroRoll = 0f
+        hasInitial = false
+        emitFiltered()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -75,9 +78,6 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
                     rawRoll = r
                     emitFiltered()
                 }
-            }
-            Sensor.TYPE_GYROSCOPE -> {
-                // Registered alongside accelerometer/rotation vector for stable motion awareness
             }
         }
     }

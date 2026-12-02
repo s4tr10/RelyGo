@@ -19,6 +19,7 @@ import com.example.finalproject_pemrogramanmobile.databinding.FragmentProfileRem
 import com.example.finalproject_pemrogramanmobile.databinding.ItemReminderRecordBinding
 import com.example.finalproject_pemrogramanmobile.databinding.SheetAddReminderBinding
 import com.example.finalproject_pemrogramanmobile.notifications.ReminderNotificationHelper
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.text.DateFormat
@@ -59,7 +60,7 @@ class RemindersFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         ReminderNotificationHelper.ensureChannel(requireContext())
-        renderReminders()
+        renderReminders(animateEntrance = true)
         binding.btnAddReminder.attachApplePress(scaleDown = 0.98f)
         binding.btnAddReminder.setOnClickListener {
             ensureNotifPermissionThen {
@@ -81,17 +82,21 @@ class RemindersFragment : Fragment() {
         }
     }
 
-    private fun renderReminders() {
+    private fun renderReminders(animateEntrance: Boolean = false) {
         val act = requireActivity() as MainActivity
         val list = act.prefs.getReminders()
         binding.containerReminders.removeAllViews()
 
         if (list.isEmpty()) {
-            binding.tvRemindersEmpty.visibility = View.VISIBLE
+            binding.boxRemindersEmpty.visibility = View.VISIBLE
+            if (animateEntrance) {
+                animateStaggerEntrance(binding.boxRemindersEmpty)
+            }
             return
         }
-        binding.tvRemindersEmpty.visibility = View.GONE
+        binding.boxRemindersEmpty.visibility = View.GONE
         val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+        val renderedCards = mutableListOf<View>()
 
         list.forEach { rem ->
             val itemBinding = ItemReminderRecordBinding.inflate(
@@ -131,6 +136,10 @@ class RemindersFragment : Fragment() {
                 renderReminders()
             }
             binding.containerReminders.addView(itemBinding.root)
+            renderedCards.add(itemBinding.root)
+        }
+        if (animateEntrance) {
+            animateStaggerEntrance(*renderedCards.toTypedArray())
         }
     }
 

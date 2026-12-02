@@ -110,13 +110,13 @@
 
     <!-- Tool: Slope & Level -->
     <string name="slope_mode_road">Cek Jalan (Dongkrak)</string>
-    <string name="slope_mode_spirit">Waterpas (0 drajat)</string>
+    <string name="slope_mode_spirit">Waterpas (0 derajat)</string>
     <string name="slope_calibrate">Kalibrasi Nol</string>
     <string name="slope_reset_cal">Reset</string>
-    <string name="slope_road_safe">Cukup datar untuk dongkrak (di bawah 3,5 drajat).</string>
-    <string name="slope_road_caution">Agak miring (3,5 sampai 5 drajat). Ganjal ban seberang dengan kuat.</string>
-    <string name="slope_road_unsafe">Terlalu miring (di atas 5 drajat). Jangan dongkrak mobil di sini.</string>
-    <string name="slope_spirit_level">Lurus (selisih di bawah 0,8 drajat).</string>
+    <string name="slope_road_safe">Cukup datar untuk dongkrak (di bawah 3,5 derajat).</string>
+    <string name="slope_road_caution">Agak miring (3,5 sampai 5 derajat). Ganjal ban seberang dengan kuat.</string>
+    <string name="slope_road_unsafe">Terlalu miring (di atas 5 derajat). Jangan dongkrak mobil di sini.</string>
+    <string name="slope_spirit_level">Lurus (selisih di bawah 0,8 derajat).</string>
     <string name="slope_spirit_near">Hampir lurus, geser sedikit lagi.</string>
     <string name="slope_spirit_tilted">Masih miring. Geser sampai gelembung tepat di tengah.</string>
     <string name="slope_instruction">Taruh HP rata di permukaan aspal atau tepi rak.</string>
@@ -351,4 +351,41 @@
     <string name="profile_photo_saved">Foto profil diperbarui</string>
     <string name="profile_photo_removed">Foto profil dihapus</string>
     <string name="profile_photo_error">Foto gagal dimuat. Coba pilih gambar lain.</string>
+    <string name="mentor_clear_confirm_title">Hapus riwayat chat?</string>
+    <string name="mentor_clear_confirm_body">Semua percakapan dengan AI Mentor di HP ini akan dihapus permanen dan tidak bisa dikembalikan.</string>
+    <string name="mentor_clear_confirm_btn">Hapus Chat</string>
+
+    <!-- Audit Bug Fixes -->
+    <string name="slope_degrees_fmt">%1$.1f derajat</string>
+    <string name="slope_axes_fmt">Maju-mundur: %1$.1f derajat  |  Kiri-kanan: %2$.1f derajat</string>
+    <string name="slope_calibrated_toast">Titik nol dikalibrasi ke permukaan saat ini.</string>
+    <string name="slope_reset_toast">Kalibrasi dikembalikan ke posisi standar.</string>
+    <string name="wall_calibrated_toast">Nilai dasar dikalibrasi ke pembacaan saat ini.</string>
+    <string name="light_torch_error">Senter gagal diubah saat ini. Kamera mungkin sedang dipakai aplikasi lain.</string>
+    <string name="profile_logout_confirm_title">Keluar dari akun ini?</string>
+    <string name="profile_logout_confirm_body">Poin, Pride Log, pengingat, dan riwayat chat tetap tersimpan aman di HP ini untuk akunmu.</string>
+    <string name="profile_logout_confirm_btn">Keluar</string>
+
+    <!-- High-Value Features -->
+    <string name="all_guides_search_hint">Cari panduan atau alat...</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="all_guides_search_empty">Belum ada panduan yang cocok dengan "%1$s". Coba kata kunci lain atau reset filter.</string>
+    <string name="all_guides_search_reset">Tampilkan Semua Panduan</string>
+    <string name="overview_tools_tap_hint">Ketuk tiap item saat sudah disiapkan</string>
+    <string name="overview_tools_ready_fmt">%1$d/%2$d siap</string>
+    <string name="overview_tools_all_ready">Semua siap</string>
+    <string name="cd_tool_checked">Sudah siap</string>
+    <string name="cd_tool_unchecked">Belum disiapkan</string>
+    <string name="nav_recalculating">Menghitung ulang rute dari posisimu...</string>
+    <string name="nav_open_maps_short">Maps</string>
+    <string name="cd_nav_reroute">Hitung ulang rute</string>
+    <string name="cd_nav_open_maps">Buka tujuan di Google Maps</string>
+
+    <!-- UI/UX Polish Upgrades -->
+    <string name="settings_about_title">RelyGo v1.0</string>
+    <string name="settings_about_body">Panduan praktis offline, perkakas sensor saku, dan mentor AI tenang yang tersimpan lokal di HP ini.</string>
+    <string name="wall_delta_hero_fmt">+%1$.1f uT</string>
+    <string name="cd_step_wave_badge">Buka pengaturan Kontrol Lambaian</string>
+    <string name="profile_pride_empty_title">Pride Log kamu dimulai di sini</string>
+    <string name="profile_reminders_empty_title">Belum ada pengingat perawatan</string>
 </resources>

@@ -393,6 +393,18 @@
                 android:src="@drawable/ic_speaker"
                 app:tint="@color/rely_text_primary" />
 
+            <ImageButton
+                android:id="@+id/btnNavReroute"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_circle_surface"
+                android:contentDescription="@string/cd_nav_reroute"
+                android:elevation="6dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_refresh"
+                app:tint="@color/rely_text_primary" />
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardNavZoomPill"
                 android:layout_width="48dp"
@@ -554,6 +566,7 @@
                         app:trackThickness="3dp" />
 
                     <TextView
+                        android:id="@+id/tvNavCalculatingLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
@@ -589,6 +602,26 @@
                         android:textColor="@color/rely_text_secondary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnNavExternalMaps"
+                        style="@style/Widget.RelyGo.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/cd_nav_open_maps"
+                        android:minHeight="48dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="@string/nav_open_maps_short"
+                        android:textSize="13sp"
+                        app:icon="@drawable/ic_open_external"
+                        app:iconPadding="6dp"
+                        app:iconSize="16dp" />
                 </LinearLayout>
 
                 <ScrollView

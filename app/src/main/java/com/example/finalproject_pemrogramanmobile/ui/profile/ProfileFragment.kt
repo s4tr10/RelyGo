@@ -21,6 +21,7 @@ import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.data.model.PointsRules
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentProfileBinding
+import com.example.finalproject_pemrogramanmobile.databinding.SheetConfirmLogoutBinding
 import com.example.finalproject_pemrogramanmobile.databinding.SheetEditNicknameBinding
 import com.example.finalproject_pemrogramanmobile.databinding.SheetPhotoPickerBinding
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
@@ -93,7 +94,7 @@ class ProfileFragment : Fragment() {
         binding.cardMenuSettings.setOnClickListener { act.openSettings() }
 
         binding.btnLogout.attachApplePress(scaleDown = 0.98f)
-        binding.btnLogout.setOnClickListener { act.onLoggedOut() }
+        binding.btnLogout.setOnClickListener { showLogoutConfirmSheet(act) }
 
         animateStaggerEntrance(
             binding.boxProfileAvatar,
@@ -325,6 +326,25 @@ class ProfileFragment : Fragment() {
             } else {
                 sheetBinding.etSheetNickname.requestFocus()
             }
+        }
+
+        dialog.setContentView(sheetBinding.root)
+        dialog.show()
+    }
+
+    private fun showLogoutConfirmSheet(act: MainActivity) {
+        val dialog = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_RelyGo_BottomSheet)
+        val sheetBinding = SheetConfirmLogoutBinding.inflate(layoutInflater)
+
+        sheetBinding.btnSheetLogoutCancel.attachApplePress(scaleDown = 0.98f)
+        sheetBinding.btnSheetLogoutCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        sheetBinding.btnSheetLogoutConfirm.attachApplePress(scaleDown = 0.98f)
+        sheetBinding.btnSheetLogoutConfirm.setOnClickListener {
+            dialog.dismiss()
+            act.onLoggedOut()
         }
 
         dialog.setContentView(sheetBinding.root)

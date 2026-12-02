@@ -233,4 +233,14 @@ class NearbyPlacesParserTest {
         )
         assertEquals("[[-6.200000,106.816600],[-6.210000,106.820000]]", routeJson)
     }
+
+    @Test
+    fun buildsDarkModeMapHtmlWithNightCanvasAndTileFilter() {
+        val html = NearbyMapHelper.buildMapHtml(-6.2000, 106.8166, emptyList(), darkMode = true)
+        assertTrue(html.contains("#121417"))
+        assertTrue(html.contains("body.dark #tiles"))
+        assertTrue(html.contains("<body class=\"dark\">"))
+        assertTrue(html.contains("#3898FF"))
+        assertFalse(html.contains("cartocdn"))
+    }
 }

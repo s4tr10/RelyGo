@@ -25,7 +25,7 @@ class WorkLightEngine(context: Context) : SensorEventListener {
     fun start(listener: (lux: Float, status: LightStatus) -> Unit) {
         onLuxReading = listener
         lightSensor?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
     }
 

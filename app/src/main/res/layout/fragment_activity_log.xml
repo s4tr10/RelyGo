@@ -13,6 +13,7 @@
         android:padding="20dp">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardActivitySummary"
             style="@style/Widget.RelyGo.Card.Flat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -75,6 +76,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardActivityHistory"
             style="@style/Widget.RelyGo.Card.Flat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

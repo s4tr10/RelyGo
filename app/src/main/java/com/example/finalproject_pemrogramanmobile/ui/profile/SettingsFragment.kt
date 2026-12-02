@@ -4,12 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.data.local.AppPreferences
 import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentProfileSettingsBinding
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
 
 class SettingsFragment : Fragment() {
 
@@ -29,39 +32,79 @@ class SettingsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val act = requireActivity() as MainActivity
 
-        val currentLang = act.prefs.language
-        binding.toggleProfileLanguage.check(
-            if (currentLang == AppLanguage.INDONESIAN) R.id.btnProfileLangId else R.id.btnProfileLangEn
-        )
-        binding.toggleProfileLanguage.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val target = if (checkedId == R.id.btnProfileLangId) {
-                AppLanguage.INDONESIAN
-            } else {
-                AppLanguage.ENGLISH
+        val activeColor = ContextCompat.getColor(requireContext(), R.color.rely_text_primary)
+        val inactiveColor = ContextCompat.getColor(requireContext(), R.color.rely_text_secondary)
+
+        fun renderSegments() {
+            val isId = act.prefs.language == AppLanguage.INDONESIAN
+            val langViews = listOf(
+                binding.btnProfileLangEn to !isId,
+                binding.btnProfileLangId to isId
+            )
+            langViews.forEach { (tab, selected) ->
+                if (selected) {
+                    tab.setBackgroundResource(R.drawable.bg_segmented_active)
+                    tab.setTextColor(activeColor)
+                } else {
+                    tab.background = null
+                    tab.setTextColor(inactiveColor)
+                }
             }
-            if (target != act.prefs.language) {
-                act.applyLanguageAndReload(target)
+
+            val mode = act.prefs.themeMode
+            val themeViews = listOf(
+                binding.btnThemeSystem to (mode != AppPreferences.THEME_LIGHT && mode != AppPreferences.THEME_DARK),
+                binding.btnThemeLight to (mode == AppPreferences.THEME_LIGHT),
+                binding.btnThemeDark to (mode == AppPreferences.THEME_DARK)
+            )
+            themeViews.forEach { (tab, selected) ->
+                if (selected) {
+                    tab.setBackgroundResource(R.drawable.bg_segmented_active)
+                    tab.setTextColor(activeColor)
+                } else {
+                    tab.background = null
+                    tab.setTextColor(inactiveColor)
+                }
             }
         }
 
-        val currentThemeBtn = when (act.prefs.themeMode) {
-            AppPreferences.THEME_LIGHT -> R.id.btnThemeLight
-            AppPreferences.THEME_DARK -> R.id.btnThemeDark
-            else -> R.id.btnThemeSystem
-        }
-        binding.toggleProfileTheme.check(currentThemeBtn)
-        binding.toggleProfileTheme.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val targetMode = when (checkedId) {
-                R.id.btnThemeLight -> AppPreferences.THEME_LIGHT
-                R.id.btnThemeDark -> AppPreferences.THEME_DARK
-                else -> AppPreferences.THEME_SYSTEM
-            }
-            if (targetMode != act.prefs.themeMode) {
-                act.applyThemeAndReload(targetMode)
+        renderSegments()
+
+        listOf(
+            binding.btnProfileLangEn,
+            binding.btnProfileLangId,
+            binding.btnThemeSystem,
+            binding.btnThemeLight,
+            binding.btnThemeDark
+        ).forEach { it.attachApplePress(scaleDown = 0.97f) }
+
+        binding.btnProfileLangEn.setOnClickListener {
+            if (act.prefs.language != AppLanguage.ENGLISH) {
+                act.applyLanguageAndReload(AppLanguage.ENGLISH)
             }
         }
+        binding.btnProfileLangId.setOnClickListener {
+            if (act.prefs.language != AppLanguage.INDONESIAN) {
+                act.applyLanguageAndReload(AppLanguage.INDONESIAN)
+            }
+        }
+        binding.btnThemeSystem.setOnClickListener {
+            if (act.prefs.themeMode != AppPreferences.THEME_SYSTEM) {
+                act.applyThemeAndReload(AppPreferences.THEME_SYSTEM)
+            }
+        }
+        binding.btnThemeLight.setOnClickListener {
+            if (act.prefs.themeMode != AppPreferences.THEME_LIGHT) {
+                act.applyThemeAndReload(AppPreferences.THEME_LIGHT)
+            }
+        }
+        binding.btnThemeDark.setOnClickListener {
+            if (act.prefs.themeMode != AppPreferences.THEME_DARK) {
+                act.applyThemeAndReload(AppPreferences.THEME_DARK)
+            }
+        }
+
+        animateStaggerEntrance(binding.cardSettingsPrefs, binding.cardSettingsAbout)
     }
 
     override fun onDestroyView() {

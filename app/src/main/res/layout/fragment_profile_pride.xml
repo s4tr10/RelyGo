@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/rely_bg_canvas"
@@ -17,15 +18,54 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
-        <TextView
-            android:id="@+id/tvPrideEmpty"
+        <LinearLayout
+            android:id="@+id/boxPrideEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:gravity="center"
-            android:text="@string/profile_pride_empty"
-            android:textColor="@color/rely_text_secondary"
-            android:textSize="15sp"
-            android:visibility="gone" />
+            android:layout_marginTop="40dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_circle_surface"
+                android:backgroundTint="@color/rely_points_bg"
+                android:contentDescription="@null"
+                android:padding="14dp"
+                android:src="@drawable/ic_trophy"
+                app:tint="@color/rely_points_text" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:letterSpacing="-0.02"
+                android:text="@string/profile_pride_empty_title"
+                android:textColor="@color/rely_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.38"
+                android:text="@string/profile_pride_empty"
+                android:textColor="@color/rely_text_secondary"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPrideExploreGuides"
+                style="@style/Widget.RelyGo.Button.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="@string/points_cta_explore" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

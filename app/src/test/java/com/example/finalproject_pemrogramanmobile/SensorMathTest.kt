@@ -119,4 +119,13 @@ class SensorMathTest {
         assertEquals(WaveAction.NEXT, detector.onLightSample(190f, 1450L))
         assertFalse(detector.isActiveNear())
     }
+
+    @Test
+    fun normalizesLuxProgressSmoothlyAcrossDarkIndoorAndBrightLevels() {
+        assertEquals(0, SensorMath.normalizeLuxProgress(-10f))
+        assertEquals(0, SensorMath.normalizeLuxProgress(0f))
+        assertTrue(SensorMath.normalizeLuxProgress(30f) in 35..50)
+        assertTrue(SensorMath.normalizeLuxProgress(150f) in 55..70)
+        assertEquals(100, SensorMath.normalizeLuxProgress(5000f))
+    }
 }

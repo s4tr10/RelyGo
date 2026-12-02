@@ -4,12 +4,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentToolLightBinding
 import com.example.finalproject_pemrogramanmobile.sensors.LightStatus
+import com.example.finalproject_pemrogramanmobile.sensors.SensorMath
 import com.example.finalproject_pemrogramanmobile.sensors.WorkLightEngine
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
 
 class WorkLightFragment : Fragment() {
 
@@ -33,16 +40,20 @@ class WorkLightFragment : Fragment() {
 
         val fromStep = arguments?.getBoolean(ARG_FROM_STEP, false) == true
         binding.boxLightBackStep.visibility = if (fromStep) View.VISIBLE else View.GONE
+        binding.btnLightBackToStep.attachApplePress(scaleDown = 0.98f)
         binding.btnLightBackToStep.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
 
+        binding.btnToggleTorch.attachApplePress(scaleDown = 0.98f)
         if (!engine.isTorchSupported()) {
             binding.btnToggleTorch.isEnabled = false
             binding.btnToggleTorch.setText(R.string.light_no_flash)
         } else {
             binding.btnToggleTorch.setOnClickListener {
-                engine.toggleTorch()
+                if (!engine.toggleTorch()) {
+                    Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
+                }
                 renderTorchButton()
             }
         }
@@ -55,6 +66,8 @@ class WorkLightFragment : Fragment() {
         binding.switchAutoLight.setOnCheckedChangeListener { _, isChecked ->
             act.prefs.autoDarkLightBanner = isChecked
         }
+
+        animateStaggerEntrance(binding.cardLightMain, binding.btnToggleTorch, binding.cardLightAuto)
     }
 
     override fun onResume() {
@@ -63,13 +76,38 @@ class WorkLightFragment : Fragment() {
         if (engine.isLightSensorSupported()) {
             engine.start { lux, status ->
                 if (!isAdded || _binding == null) return@start
+                val ctx = requireContext()
                 binding.tvLuxValue.text = getString(R.string.light_lux_fmt, lux.toInt())
-                val statusRes = when (status) {
-                    LightStatus.DARK -> R.string.light_status_dark
-                    LightStatus.DIM -> R.string.light_status_dim
-                    LightStatus.BRIGHT -> R.string.light_status_bright
+                binding.progressLux.progress = SensorMath.normalizeLuxProgress(lux)
+                val (fgRes, bgRes, iconRes, statusRes) = when (status) {
+                    LightStatus.DARK -> LightVisual(
+                        R.color.rely_status_danger,
+                        R.color.rely_status_danger_bg,
+                        R.drawable.ic_warning,
+                        R.string.light_status_dark
+                    )
+                    LightStatus.DIM -> LightVisual(
+                        R.color.rely_status_caution,
+                        R.color.rely_status_caution_bg,
+                        R.drawable.ic_warning,
+                        R.string.light_status_dim
+                    )
+                    LightStatus.BRIGHT -> LightVisual(
+                        R.color.rely_status_safe,
+                        R.color.rely_status_safe_bg,
+                        R.drawable.ic_check,
+                        R.string.light_status_bright
+                    )
                 }
+                binding.progressLux.setIndicatorColor(ContextCompat.getColor(ctx, fgRes))
+                binding.boxLightStatus.backgroundTintList = ContextCompat.getColorStateList(ctx, bgRes)
+                binding.tvLightStatus.setTextColor(ContextCompat.getColor(ctx, fgRes))
                 binding.tvLightStatus.setText(statusRes)
+                binding.ivLightStatus.setImageResource(iconRes)
+                ImageViewCompat.setImageTintList(
+                    binding.ivLightStatus,
+                    ContextCompat.getColorStateList(ctx, fgRes)
+                )
             }
         }
     }
@@ -81,11 +119,40 @@ class WorkLightFragment : Fragment() {
     }
 
     private fun renderTorchButton() {
+        val ctx = requireContext()
+        val on = engine.isTorchOn
+        val wellBg = if (on) R.color.rely_status_caution_bg else R.color.rely_bg_surface_muted
+        val iconTint = if (on) R.color.rely_status_caution else R.color.rely_brand_primary
+        binding.ivLightIcon.backgroundTintList = ContextCompat.getColorStateList(ctx, wellBg)
+        ImageViewCompat.setImageTintList(
+            binding.ivLightIcon,
+            ContextCompat.getColorStateList(ctx, iconTint)
+        )
+        if (on) {
+            AppleMotion.animatePopIn(binding.ivLightIcon)
+        }
         if (!engine.isTorchSupported()) return
         binding.btnToggleTorch.setText(
-            if (engine.isTorchOn) R.string.light_btn_off else R.string.light_btn_on
+            if (on) R.string.light_btn_off else R.string.light_btn_on
+        )
+        binding.btnToggleTorch.backgroundTintList = ContextCompat.getColorStateList(
+            ctx,
+            if (on) R.color.rely_brand_accent else R.color.rely_brand_primary
+        )
+        binding.btnToggleTorch.setTextColor(
+            ContextCompat.getColor(
+                ctx,
+                if (on) R.color.rely_on_brand_accent else R.color.rely_on_brand_primary
+            )
         )
     }
+
+    private data class LightVisual(
+        val fgRes: Int,
+        val bgRes: Int,
+        val iconRes: Int,
+        val msgRes: Int
+    )
 
     override fun onDestroyView() {
         super.onDestroyView()

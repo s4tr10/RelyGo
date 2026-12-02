@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/rely_bg_canvas"
@@ -27,6 +28,7 @@
                 android:textSize="14sp" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardWallMain"
                 style="@style/Widget.RelyGo.Card.Flat"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -40,13 +42,24 @@
                     android:padding="20dp">
 
                     <TextView
-                        android:id="@+id/tvWallReadout"
+                        android:id="@+id/tvWallDelta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
                         android:textColor="@color/rely_text_primary"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
+                        android:textSize="36sp"
+                        android:textStyle="bold"
+                        tools:text="+0.0 uT" />
+
+                    <TextView
+                        android:id="@+id/tvWallReadout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/rely_text_secondary"
+                        android:textSize="13sp" />
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/progressWall"

@@ -89,6 +89,12 @@ object SensorMath {
         }
     }
 
+    fun normalizeLuxProgress(lux: Float): Int {
+        if (lux <= 0f) return 0
+        val norm = log10(lux.toDouble() + 1.0) / 3.5
+        return (norm * 100.0).toInt().coerceIn(0, 100)
+    }
+
     fun computeRmsDb(samples: ShortArray): Float {
         if (samples.isEmpty()) return 0f
         var sumSq = 0.0

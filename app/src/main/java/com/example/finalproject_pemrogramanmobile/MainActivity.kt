@@ -2,13 +2,16 @@ package com.example.finalproject_pemrogramanmobile
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.example.finalproject_pemrogramanmobile.data.local.AppPreferences
@@ -65,6 +68,12 @@ class MainActivity : AppCompatActivity() {
         prefs.applyThemeMode()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -203,18 +212,19 @@ class MainActivity : AppCompatActivity() {
             recreate()
             return
         }
-        pushFragment(AuthFragment(), "auth")
+        showRootOnboarding(AuthFragment())
     }
 
     fun onAuthCompleted() {
+        ReminderNotificationHelper.rescheduleAll(this)
         prefs.recordDailyCheckIn(getString(R.string.points_reason_daily))
         returnToGuidesHome()
     }
 
     fun onLoggedOut() {
+        ReminderNotificationHelper.cancelAllForCurrentUser(this)
         prefs.logout()
-        prefs.hasSelectedLanguage = false
-        showRootOnboarding(LanguageSelectFragment())
+        showRootOnboarding(AuthFragment())
     }
 
     fun openAllGuides() {
@@ -330,7 +340,13 @@ class MainActivity : AppCompatActivity() {
         binding.btnTopAction.setOnClickListener { onClick() }
     }
 
-    fun setTopBarTextAction(label: String, onClick: () -> Unit) {
+    fun setTopBarTextAction(
+        label: String,
+        isDestructive: Boolean = false,
+        onClick: () -> Unit
+    ) {
+        val colorRes = if (isDestructive) R.color.rely_status_danger else R.color.rely_brand_accent
+        binding.btnTopTextAction.setTextColor(ContextCompat.getColor(this, colorRes))
         binding.btnTopTextAction.text = label
         binding.btnTopTextAction.visibility = View.VISIBLE
         binding.btnTopTextAction.setOnClickListener { onClick() }

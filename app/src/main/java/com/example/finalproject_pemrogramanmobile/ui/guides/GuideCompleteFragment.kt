@@ -1,14 +1,20 @@
 package com.example.finalproject_pemrogramanmobile.ui.guides
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.data.local.GuideRepository
+import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
+import com.example.finalproject_pemrogramanmobile.data.model.GuideItem
 import com.example.finalproject_pemrogramanmobile.data.model.PointActionType
 import com.example.finalproject_pemrogramanmobile.data.model.PointsRules
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentGuideCompleteBinding
@@ -17,12 +23,33 @@ import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animatePointsCount
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
+import java.text.DateFormat
 import java.util.Calendar
+import java.util.Date
 
 class GuideCompleteFragment : Fragment() {
 
     private var _binding: FragmentGuideCompleteBinding? = null
     private val binding get() = _binding!!
+
+    private var pendingReminderSave: (() -> Unit)? = null
+
+    private val notifPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val action = pendingReminderSave
+        pendingReminderSave = null
+        if (!granted && isAdded) {
+            Toast.makeText(
+                requireContext(),
+                R.string.reminder_toast_perm_denied,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        if (isAdded && _binding != null) {
+            action?.invoke()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -100,26 +127,14 @@ class GuideCompleteFragment : Fragment() {
             binding.btnSaveReminder.visibility = View.VISIBLE
             binding.btnSaveReminder.attachApplePress(scaleDown = 0.98f)
             binding.btnSaveReminder.setOnClickListener {
-                val nextWeek = Calendar.getInstance().apply {
-                    add(Calendar.DAY_OF_YEAR, 7)
-                    set(Calendar.HOUR_OF_DAY, 9)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-                val saved = act.prefs.addReminder(
-                    title = guide.defaultReminderTitle(lang),
-                    note = guide.defaultReminderNote(lang),
-                    scheduledAtMillis = nextWeek
-                )
-                ReminderNotificationHelper.scheduleReminder(requireContext(), saved)
-                act.prefs.awardPoints(
-                    type = PointActionType.REMINDER_SAVED,
-                    dedupKey = "reminder_save",
-                    label = getString(R.string.points_reason_reminder)
-                )
-                binding.btnSaveReminder.isEnabled = false
-                binding.btnSaveReminder.setText(R.string.complete_reminder_saved)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !ReminderNotificationHelper.hasNotificationPermission(requireContext())
+                ) {
+                    pendingReminderSave = { saveGuideReminder(act, guide, lang) }
+                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    saveGuideReminder(act, guide, lang)
+                }
             }
         }
 
@@ -134,6 +149,38 @@ class GuideCompleteFragment : Fragment() {
             binding.cardCompleteSummary,
             binding.btnCompleteDone
         )
+    }
+
+    private fun saveGuideReminder(act: MainActivity, guide: GuideItem, lang: AppLanguage) {
+        if (!isAdded || _binding == null) return
+        val nextWeek = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, 7)
+            set(Calendar.HOUR_OF_DAY, 9)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val saved = act.prefs.addReminder(
+            title = guide.defaultReminderTitle(lang),
+            note = guide.defaultReminderNote(lang),
+            scheduledAtMillis = nextWeek
+        )
+        ReminderNotificationHelper.scheduleReminder(requireContext(), saved)
+        act.prefs.awardPoints(
+            type = PointActionType.REMINDER_SAVED,
+            dedupKey = "reminder_save",
+            label = getString(R.string.points_reason_reminder)
+        )
+        binding.btnSaveReminder.isEnabled = false
+        binding.btnSaveReminder.setText(R.string.complete_reminder_saved)
+        if (ReminderNotificationHelper.hasNotificationPermission(requireContext())) {
+            val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.reminder_toast_scheduled, df.format(Date(nextWeek))),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     override fun onDestroyView() {

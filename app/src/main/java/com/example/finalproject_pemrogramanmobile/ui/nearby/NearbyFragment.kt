@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -209,6 +210,8 @@ class NearbyFragment : Fragment(), LocationListener {
         binding.btnNavEnd.attachApplePress(0.96f)
         binding.btnNavRecenter.attachApplePress(0.94f)
         binding.btnNavVoice.attachApplePress(0.94f)
+        binding.btnNavReroute.attachApplePress(0.94f)
+        binding.btnNavExternalMaps.attachApplePress(0.96f)
         binding.btnNavStepsToggle.attachApplePress(0.97f)
 
         binding.btnNavClose.setOnClickListener { exitNavigationMode() }
@@ -226,6 +229,17 @@ class NearbyFragment : Fragment(), LocationListener {
             } else {
                 tts?.stop()
             }
+        }
+        binding.btnNavReroute.setOnClickListener { view ->
+            val dest = activeDestination ?: return@setOnClickListener
+            if (!AppleMotion.isReducedMotion(requireContext())) {
+                view.animate().rotationBy(360f).setDuration(420L).start()
+            }
+            requestRouteForDestination(dest, isRecalculate = true)
+        }
+        binding.btnNavExternalMaps.setOnClickListener {
+            val dest = activeDestination ?: return@setOnClickListener
+            openDestinationInExternalMaps(dest)
         }
         binding.btnNavZoomIn.setOnClickListener {
             runMapJs("if(window.zoomBy)window.zoomBy(1);")
@@ -415,10 +429,20 @@ class NearbyFragment : Fragment(), LocationListener {
         }.start()
     }
 
+    private fun isDarkModeActive(): Boolean {
+        val mode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return mode == Configuration.UI_MODE_NIGHT_YES
+    }
+
     private fun renderMap(centerLat: Double, centerLon: Double, places: List<NearbyPlace>) {
         if (_binding == null) return
         mapPageReady = false
-        val html = NearbyMapHelper.buildMapHtml(centerLat, centerLon, places)
+        val html = NearbyMapHelper.buildMapHtml(
+            userLat = centerLat,
+            userLon = centerLon,
+            places = places,
+            darkMode = isDarkModeActive()
+        )
         binding.webNearbyMap.loadDataWithBaseURL(
             "https://relygo.app/",
             html,
@@ -456,26 +480,35 @@ class NearbyFragment : Fragment(), LocationListener {
         isNavigationMode = true
         activeDestination = place
         activeRoute = null
-        activeStepIndex = 0
-        followUserGps = true
-        stepsExpanded = false
-        hasArrived = false
         navBackCallback.isEnabled = true
 
-        updateRecenterTint()
         binding.tvNavDestination.text = place.name
-        binding.boxNavCalculating.visibility = View.VISIBLE
-        binding.boxNavMetrics.visibility = View.GONE
-        binding.tvNavFallbackBadge.visibility = View.GONE
-        binding.btnNavStepsToggle.visibility = View.GONE
-        binding.scrollNavSteps.visibility = View.GONE
-        binding.tvNavStepCounter.visibility = View.GONE
         binding.ivNavManeuver.setImageResource(R.drawable.ic_nav_straight)
         binding.tvNavStepDistance.text = formatDistance(place.distanceMeters)
         binding.tvNavStepInstruction.text = getString(R.string.nav_calculating)
 
         requestGpsUpdates(2000L, 5f)
         animateNavigationTransition(expand = true)
+        requestRouteForDestination(place, isRecalculate = false)
+    }
+
+    private fun requestRouteForDestination(place: NearbyPlace, isRecalculate: Boolean) {
+        if (_binding == null) return
+        activeStepIndex = 0
+        followUserGps = true
+        stepsExpanded = false
+        hasArrived = false
+
+        updateRecenterTint()
+        binding.tvNavCalculatingLabel.setText(
+            if (isRecalculate) R.string.nav_recalculating else R.string.nav_calculating
+        )
+        binding.boxNavCalculating.visibility = View.VISIBLE
+        binding.boxNavMetrics.visibility = View.GONE
+        binding.tvNavFallbackBadge.visibility = View.GONE
+        binding.btnNavStepsToggle.visibility = View.GONE
+        binding.scrollNavSteps.visibility = View.GONE
+        binding.tvNavStepCounter.visibility = View.GONE
 
         val originLat = currentLat ?: place.lat
         val originLon = currentLon ?: place.lon
@@ -920,6 +953,32 @@ class NearbyFragment : Fragment(), LocationListener {
                 )
             )
         }
+    }
+
+    private fun openDestinationInExternalMaps(place: NearbyPlace) {
+        val pm = requireContext().packageManager
+        val navIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("google.navigation:q=${place.lat},${place.lon}")
+        )
+        if (navIntent.resolveActivity(pm) != null) {
+            startActivity(navIntent)
+            return
+        }
+        val geoIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("geo:${place.lat},${place.lon}?q=${place.lat},${place.lon}(${Uri.encode(place.name)})")
+        )
+        if (geoIntent.resolveActivity(pm) != null) {
+            startActivity(geoIntent)
+            return
+        }
+        startActivity(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}")
+            )
+        )
     }
 
     private fun shareCurrentCoordinates() {

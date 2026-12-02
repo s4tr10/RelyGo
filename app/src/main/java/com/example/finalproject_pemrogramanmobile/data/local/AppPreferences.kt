@@ -81,12 +81,63 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_AUTO_LIGHT_BANNER, value).apply()
 
     var relyPoints: Int
-        get() = prefs.getInt(KEY_RELY_POINTS, 0)
-        set(value) = prefs.edit().putInt(KEY_RELY_POINTS, value.coerceAtLeast(0)).apply()
+        get() = prefs.getInt(scoped(KEY_RELY_POINTS), 0)
+        set(value) = prefs.edit().putInt(scoped(KEY_RELY_POINTS), value.coerceAtLeast(0)).apply()
 
     var hidePointsBalance: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_POINTS, false)
-        set(value) = prefs.edit().putBoolean(KEY_HIDE_POINTS, value).apply()
+        get() = prefs.getBoolean(scoped(KEY_HIDE_POINTS), false)
+        set(value) = prefs.edit().putBoolean(scoped(KEY_HIDE_POINTS), value).apply()
+
+    init {
+        if (isLoggedIn) {
+            migrateLegacyUserDataIfNeeded()
+        }
+    }
+
+    private fun activeScope(): String = AccountScopeHelper.normalizeScope(isGuest, currentUsername)
+
+    private fun scoped(baseKey: String): String = AccountScopeHelper.scopedKey(baseKey, activeScope())
+
+    private fun migrateLegacyUserDataIfNeeded() {
+        if (prefs.getBoolean(KEY_LEGACY_MIGRATED, false)) return
+        val editor = prefs.edit()
+
+        if (prefs.contains(KEY_RELY_POINTS)) {
+            val targetKey = scoped(KEY_RELY_POINTS)
+            if (!prefs.contains(targetKey)) {
+                editor.putInt(targetKey, prefs.getInt(KEY_RELY_POINTS, 0))
+            }
+            editor.remove(KEY_RELY_POINTS)
+        }
+
+        if (prefs.contains(KEY_HIDE_POINTS)) {
+            val targetKey = scoped(KEY_HIDE_POINTS)
+            if (!prefs.contains(targetKey)) {
+                editor.putBoolean(targetKey, prefs.getBoolean(KEY_HIDE_POINTS, false))
+            }
+            editor.remove(KEY_HIDE_POINTS)
+        }
+
+        val legacyStringKeys = listOf(
+            KEY_COMPLETED_JSON,
+            KEY_REMINDERS_JSON,
+            KEY_CHAT_JSON,
+            KEY_POINTS_HISTORY_JSON,
+            KEY_POINTS_DAILY_DATE,
+            KEY_POINTS_DAILY_COUNTS
+        )
+        for (legacyKey in legacyStringKeys) {
+            if (prefs.contains(legacyKey)) {
+                val targetKey = scoped(legacyKey)
+                if (!prefs.contains(targetKey)) {
+                    editor.putString(targetKey, prefs.getString(legacyKey, null))
+                }
+                editor.remove(legacyKey)
+            }
+        }
+
+        editor.putBoolean(KEY_LEGACY_MIGRATED, true).apply()
+    }
 
     fun getEffectiveGeminiApiKey(): String {
         return BuildConfig.DEFAULT_GEMINI_API_KEY.trim()
@@ -128,6 +179,7 @@ class AppPreferences(context: Context) {
 
         currentUsername = cleanUser
         nickname = cleanNick
+        avatarPhotoPath = ""
         isGuest = false
         isLoggedIn = true
         return AuthResult.Success
@@ -150,6 +202,7 @@ class AppPreferences(context: Context) {
                     avatarPhotoPath = obj.optString("avatarPath", "")
                     isGuest = false
                     isLoggedIn = true
+                    migrateLegacyUserDataIfNeeded()
                     return AuthResult.Success
                 }
             }
@@ -223,7 +276,9 @@ class AppPreferences(context: Context) {
 
     fun awardPoints(type: PointActionType, dedupKey: String, label: String): Int {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val storedDate = prefs.getString(KEY_POINTS_DAILY_DATE, "") ?: ""
+        val dailyDateKey = scoped(KEY_POINTS_DAILY_DATE)
+        val dailyCountsKey = scoped(KEY_POINTS_DAILY_COUNTS)
+        val storedDate = prefs.getString(dailyDateKey, "") ?: ""
         val dailyCounts = if (storedDate == today) readDailyCounts() else emptyMap()
         val now = System.currentTimeMillis()
         val outcome = PointsRules.evaluateAward(
@@ -238,8 +293,8 @@ class AppPreferences(context: Context) {
         if (outcome.awardedPoints <= 0) {
             if (storedDate != today) {
                 prefs.edit()
-                    .putString(KEY_POINTS_DAILY_DATE, today)
-                    .putString(KEY_POINTS_DAILY_COUNTS, "{}")
+                    .putString(dailyDateKey, today)
+                    .putString(dailyCountsKey, "{}")
                     .apply()
             }
             return 0
@@ -255,7 +310,7 @@ class AppPreferences(context: Context) {
     }
 
     fun getPointHistory(): List<PointTransaction> {
-        val raw = prefs.getString(KEY_POINTS_HISTORY_JSON, "[]") ?: "[]"
+        val raw = prefs.getString(scoped(KEY_POINTS_HISTORY_JSON), "[]") ?: "[]"
         val arr = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
         val result = mutableListOf<PointTransaction>()
         for (i in 0 until arr.length()) {
@@ -287,11 +342,11 @@ class AppPreferences(context: Context) {
                 put("timestampMillis", tx.timestampMillis)
             })
         }
-        prefs.edit().putString(KEY_POINTS_HISTORY_JSON, arr.toString()).apply()
+        prefs.edit().putString(scoped(KEY_POINTS_HISTORY_JSON), arr.toString()).apply()
     }
 
     private fun readDailyCounts(): Map<String, Int> {
-        val raw = prefs.getString(KEY_POINTS_DAILY_COUNTS, "{}") ?: "{}"
+        val raw = prefs.getString(scoped(KEY_POINTS_DAILY_COUNTS), "{}") ?: "{}"
         val obj = runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
         val map = mutableMapOf<String, Int>()
         val keys = obj.keys()
@@ -306,13 +361,13 @@ class AppPreferences(context: Context) {
         val obj = JSONObject()
         counts.forEach { (k, v) -> obj.put(k, v) }
         prefs.edit()
-            .putString(KEY_POINTS_DAILY_DATE, dateStr)
-            .putString(KEY_POINTS_DAILY_COUNTS, obj.toString())
+            .putString(scoped(KEY_POINTS_DAILY_DATE), dateStr)
+            .putString(scoped(KEY_POINTS_DAILY_COUNTS), obj.toString())
             .apply()
     }
 
     fun getCompletedGuides(): List<CompletedGuideRecord> {
-        val raw = prefs.getString(KEY_COMPLETED_JSON, "[]") ?: "[]"
+        val raw = prefs.getString(scoped(KEY_COMPLETED_JSON), "[]") ?: "[]"
         val arr = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
         val result = mutableListOf<CompletedGuideRecord>()
         for (i in 0 until arr.length()) {
@@ -341,7 +396,7 @@ class AppPreferences(context: Context) {
                 put("completedAtMillis", record.completedAtMillis)
             })
         }
-        prefs.edit().putString(KEY_COMPLETED_JSON, arr.toString()).apply()
+        prefs.edit().putString(scoped(KEY_COMPLETED_JSON), arr.toString()).apply()
     }
 
     fun isGuideCompleted(guideId: String): Boolean {
@@ -349,7 +404,7 @@ class AppPreferences(context: Context) {
     }
 
     fun getReminders(): List<MaintenanceReminder> {
-        val raw = prefs.getString(KEY_REMINDERS_JSON, "[]") ?: "[]"
+        val raw = prefs.getString(scoped(KEY_REMINDERS_JSON), "[]") ?: "[]"
         val arr = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
         val result = mutableListOf<MaintenanceReminder>()
         for (i in 0 until arr.length()) {
@@ -401,11 +456,11 @@ class AppPreferences(context: Context) {
                 put("scheduledAtMillis", item.scheduledAtMillis)
             })
         }
-        prefs.edit().putString(KEY_REMINDERS_JSON, arr.toString()).apply()
+        prefs.edit().putString(scoped(KEY_REMINDERS_JSON), arr.toString()).apply()
     }
 
     fun getChatHistory(): List<ChatMessage> {
-        val raw = prefs.getString(KEY_CHAT_JSON, "[]") ?: "[]"
+        val raw = prefs.getString(scoped(KEY_CHAT_JSON), "[]") ?: "[]"
         val arr = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
         val result = mutableListOf<ChatMessage>()
         for (i in 0 until arr.length()) {
@@ -439,7 +494,7 @@ class AppPreferences(context: Context) {
                 put("timestampMillis", msg.timestampMillis)
             })
         }
-        prefs.edit().putString(KEY_CHAT_JSON, arr.toString()).apply()
+        prefs.edit().putString(scoped(KEY_CHAT_JSON), arr.toString()).apply()
     }
 
     private fun readAccountsArray(): JSONArray {
@@ -478,5 +533,6 @@ class AppPreferences(context: Context) {
         private const val KEY_POINTS_HISTORY_JSON = "points_history_json"
         private const val KEY_POINTS_DAILY_DATE = "points_daily_date"
         private const val KEY_POINTS_DAILY_COUNTS = "points_daily_counts"
+        private const val KEY_LEGACY_MIGRATED = "acct_legacy_migrated_v1"
     }
 }
