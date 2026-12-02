@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RelyGo</string>
+
+    <!-- Navigation & Common -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_guides">Panduan</string>
+    <string name="nav_tools">Perkakas</string>
+    <string name="nav_mentor">Mentor</string>
+    <string name="nav_nearby">Sekitar</string>
+    <string name="nav_profile">Profil</string>
+    <string name="cd_profile">Buka profil dan pengaturan</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_app_mark">Logo sementara RelyGo</string>
+    <string name="cd_close">Tutup</string>
+    <string name="action_continue">Lanjut</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_next">Berikutnya</string>
+    <string name="action_finish">Selesai</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_delete">Hapus</string>
+
+    <!-- Onboarding: Language -->
+    <string name="lang_title">Pilih bahasa yang nyaman buatmu</string>
+    <string name="lang_subtitle">Default English. Bisa diganti di Profil.</string>
+    <string name="lang_english_title">English</string>
+    <string name="lang_english_desc">Bahasa standar global</string>
+    <string name="lang_indonesian_title">Bahasa Indonesia</string>
+    <string name="lang_indonesian_desc">Bahasa sehari-hari yang santai</string>
+
+    <!-- Onboarding: Auth -->
+    <string name="auth_title">Halo, kenalan dulu yuk</string>
+    <string name="auth_subtitle">Simpan progres di HP ini, atau masuk tamu.</string>
+    <string name="auth_tab_signin">Masuk</string>
+    <string name="auth_tab_create">Buat Akun</string>
+    <string name="auth_label_nickname">Nama Panggilan</string>
+    <string name="auth_hint_nickname">Enaknya dipanggil siapa?</string>
+    <string name="auth_label_username">Username</string>
+    <string name="auth_hint_username">Buat username singkat</string>
+    <string name="auth_label_password">Kata Sandi</string>
+    <string name="auth_hint_password">Minimal 4 karakter</string>
+    <string name="auth_btn_signin">Masuk ke RelyGo</string>
+    <string name="auth_btn_create">Simpan Profil dan Masuk</string>
+    <string name="auth_btn_guest">Lanjut sebagai Tamu</string>
+    <string name="auth_change_lang">Ganti bahasa</string>
+    <string name="auth_error_empty_username">Isi username dulu ya.</string>
+    <string name="auth_error_empty_nickname">Isi nama panggilan dulu biar akrab.</string>
+    <string name="auth_error_short_password">Kata sandi minimal 4 karakter.</string>
+    <string name="auth_error_wrong_credentials">Username atau kata sandi belum cocok dengan profil di HP ini.</string>
+    <string name="auth_error_user_exists">Username itu sudah tersimpan di HP ini. Coba tab Masuk.</string>
+    <string name="guest_default_name">Kawan</string>
+
+    <!-- Guides Tab -->
+    <string name="guides_greeting">Halo %1$s, mau beresin apa hari ini?</string>
+    <string name="guides_sub">Panduan singkat, tetap jalan offline.</string>
+    <string name="guides_featured_label">Rekomendasi awal</string>
+    <string name="guides_featured_done_label">Sudah beres</string>
+    <string name="guides_cat_all">Semua</string>
+    <string name="guides_cat_look">Penampilan</string>
+    <string name="guides_cat_home">Rumah</string>
+    <string name="guides_cat_road">Di Jalan</string>
+    <string name="guides_cat_help">Bantu Sekitar</string>
+    <string name="guides_meta_format">%1$d menit  |  %2$s</string>
+    <string name="guides_empty">Belum ada panduan di kategori ini. Balik ke Semua untuk melihat semua daftar.</string>
+
+    <!-- Guide Overview -->
+    <string name="overview_tools_heading">Yang perlu disiapkan</string>
+    <string name="overview_safety_heading">Catatan aman sebelum mulai</string>
+    <string name="overview_start_btn">Mulai Langkah demi Langkah</string>
+    <string name="overview_steps_count">%1$d langkah singkat</string>
+
+    <!-- Guide Step -->
+    <string name="step_progress">Langkah %1$d dari %2$d</string>
+    <string name="step_wave_badge">Bebas sentuh</string>
+    <string name="step_show_tip">Lihat tips</string>
+    <string name="step_hide_tip">Tutup tips</string>
+    <string name="step_dark_banner_text">Sekitar terlihat gelap (%1$d lux). Mau nyalakan lampu kerja?</string>
+    <string name="step_dark_turn_on">Nyalakan Lampu</string>
+    <string name="step_dark_turn_off">Matikan Lampu</string>
+    <string name="step_tip_label">Tips kakak</string>
+    <string name="step_read_aloud">Bacakan</string>
+    <string name="step_stop_reading">Hentikan Suara</string>
+    <string name="step_stuck_mentor">Bingung? Tanya Mentor</string>
+    <string name="step_mentor_context">Aku lagi di Langkah %1$d (%2$s) pada panduan %3$s dan masih bingung. Bisa bantu jelasin pelan-pelan?</string>
+
+    <!-- Guide Complete -->
+    <string name="complete_heading">Beres, %1$s.</string>
+    <string name="complete_saved_note">Tercatat di Pride Log.</string>
+    <string name="complete_reminder_btn">Simpan Pengingat Perawatan</string>
+    <string name="complete_reminder_saved">Pengingat tersimpan di Profil.</string>
+    <string name="complete_done_btn">Kembali ke Panduan</string>
+
+    <!-- Tools Tab -->
+    <string name="tools_title">Perkakas Saku</string>
+    <string name="tools_subtitle">Pilih satu alat untuk dibuka.</string>
+    <string name="tool_slope_title">Cek Miring &amp; Waterpas</string>
+    <string name="tool_slope_desc">Cek datar &amp; lurus</string>
+    <string name="tool_wall_title">Pindai Dinding</string>
+    <string name="tool_wall_desc">Cek logam &amp; magnet</string>
+    <string name="tool_light_title">Lampu Kerja</string>
+    <string name="tool_light_desc">Cahaya &amp; senter</string>
+    <string name="tool_sound_title">Cek Suara</string>
+    <string name="tool_sound_desc">Bising dB &amp; dengung</string>
+    <string name="tool_wave_title">Kontrol Lambaian</string>
+    <string name="tool_wave_desc">Gestur bebas sentuh</string>
+    <string name="tool_back_to_step">Kembali ke Langkah Panduan</string>
+    <string name="tool_sensor_unavailable">Sensor ini tidak tersedia di perangkat atau emulator ini.</string>
+
+    <!-- Tool: Slope & Level -->
+    <string name="slope_mode_road">Cek Jalan (Dongkrak)</string>
+    <string name="slope_mode_spirit">Waterpas (0 drajat)</string>
+    <string name="slope_calibrate">Kalibrasi Nol</string>
+    <string name="slope_reset_cal">Reset</string>
+    <string name="slope_road_safe">Cukup datar untuk dongkrak (di bawah 3,5 drajat).</string>
+    <string name="slope_road_caution">Agak miring (3,5 sampai 5 drajat). Ganjal ban seberang dengan kuat.</string>
+    <string name="slope_road_unsafe">Terlalu miring (di atas 5 drajat). Jangan dongkrak mobil di sini.</string>
+    <string name="slope_spirit_level">Lurus (selisih di bawah 0,8 drajat).</string>
+    <string name="slope_spirit_near">Hampir lurus, geser sedikit lagi.</string>
+    <string name="slope_spirit_tilted">Masih miring. Geser sampai gelembung tepat di tengah.</string>
+    <string name="slope_instruction">Taruh HP rata di permukaan aspal atau tepi rak.</string>
+
+    <!-- Tool: Wall Scanner -->
+    <string name="wall_calibrate">Kalibrasi Awal</string>
+    <string name="wall_baseline_note">Kalibrasi di udara, lalu geser pelan di dinding.</string>
+    <string name="wall_clear">Aman: medan magnet latar stabil.</string>
+    <string name="wall_mild">Ada perubahan tipis. Geser pelan untuk memastikan.</string>
+    <string name="wall_anomaly">Terdeteksi logam atau medan magnet di area ini. Cek ulang sebelum mengebor.</string>
+    <string name="wall_honest_note">Cek awal logam, pipa, atau medan magnet (uT). Bukan alat uji listrik bersertifikat.</string>
+    <string name="wall_readout_fmt">Total: %1$.1f uT  |  Selisih: +%2$.1f uT</string>
+
+    <!-- Tool: Work Light -->
+    <string name="light_lux_fmt">%1$d lux</string>
+    <string name="light_status_dark">Area gelap. Nyalakan lampu kerja supaya langkahmu jelas.</string>
+    <string name="light_status_dim">Cahaya agak redup. Senter membantu untuk sudut sempit.</string>
+    <string name="light_status_bright">Cahaya cukup terang untuk bekerja dengan aman.</string>
+    <string name="light_btn_on">Nyalakan Senter</string>
+    <string name="light_btn_off">Matikan Senter</string>
+    <string name="light_no_flash">Perangkat ini tidak memiliki lampu kilat senter.</string>
+    <string name="light_auto_switch">Tawarkan lampu kerja otomatis di langkah yang gelap</string>
+
+    <!-- Tool: Sound Check -->
+    <string name="sound_start">Mulai Cek Suara</string>
+    <string name="sound_stop">Berhenti Mendengar</string>
+    <string name="sound_permission_needed">Izin mikrofon diperlukan untuk membaca desibel dan frekuensi puncak. Suara diproses langsung dan tidak pernah direkam.</string>
+    <string name="sound_grant_btn">Izinkan Mikrofon</string>
+    <string name="sound_db_fmt">%1$.0f dB</string>
+    <string name="sound_hz_fmt">Frekuensi puncak: %1$.0f Hz</string>
+    <string name="sound_quiet">Suasana ruangan tenang.</string>
+    <string name="sound_normal">Suara percakapan biasa atau putaran mesin wajar.</string>
+    <string name="sound_loud">Terdeteksi suara keras atau dengung berat. Cek bagian yang longgar atau jaga jarak aman.</string>
+    <string name="sound_privacy_note">Pengukur langsung saja. RelyGo tidak pernah menyimpan atau mengunggah audio mikrofon.</string>
+
+    <!-- Tool: Wave Control -->
+    <string name="wave_test_area">Lambaikan tangan 2 sampai 5 cm di atas bagian atas layar untuk tes.</string>
+    <string name="wave_last_event_none">Menunggu lambaian atau tahan...</string>
+    <string name="wave_last_next">Lambaian cepat terdeteksi: pemicu Lanjut berfungsi.</string>
+    <string name="wave_last_repeat">Tahan 1,5 detik terdeteksi: pemicu Ulangi berfungsi.</string>
+    <string name="wave_enable_guides">Aktifkan kontrol lambaian di dalam Panduan</string>
+    <string name="wave_enable_tts">Otomatis bacakan langkah setelah melambai</string>
+
+    <!-- Mentor Tab -->
+    <string name="mentor_empty_title">Tanya apa saja tanpa perlu sungkan</string>
+    <string name="mentor_empty_body">Ketik, ucapkan, atau kirim foto. Santai saja.</string>
+    <string name="mentor_chip_photo">Putar ke arah mana buat kendurin baut macet?</string>
+    <string name="mentor_chip_laundry">Cara cuci kemeja biar nggak menyusut?</string>
+    <string name="mentor_chip_breaker">MCB rumah jeglek tiba-tiba, cek apa dulu?</string>
+    <string name="mentor_input_hint">Tulis pertanyaanmu di sini...</string>
+    <string name="mentor_cd_camera">Tambah foto dari kamera atau galeri</string>
+    <string name="mentor_cd_voice">Ucapkan pertanyaan</string>
+    <string name="mentor_cd_send">Kirim pesan</string>
+    <string name="mentor_cd_remove_photo">Hapus foto terlampir</string>
+    <string name="mentor_loading">Mentor lagi mikir sebentar...</string>
+    <string name="mentor_offline_banner">Kamu sedang offline. Panduan dan Perkakas Saku tetap jalan tanpa internet.</string>
+    <string name="mentor_triage_safe">Aman Dikerjakan</string>
+    <string name="mentor_triage_caution">Perlu Hati-Hati</string>
+    <string name="mentor_triage_pro">Serahkan ke Ahli</string>
+    <string name="mentor_find_nearby_btn">Cari Bantuan Terdekat</string>
+    <string name="mentor_photo_source_title">Lampirkan foto</string>
+    <string name="mentor_take_photo">Ambil Foto</string>
+    <string name="mentor_pick_gallery">Pilih dari Galeri</string>
+    <string name="mentor_photo_default_prompt">Tolong cek foto ini, kasih tahu ini apa dan bagaimana menanganinya dengan aman.</string>
+    <string name="mentor_voice_unavailable">Input suara tidak tersedia di perangkat ini. Kamu tetap bisa ketik pertanyaanmu.</string>
+    <string name="mentor_clear">Hapus</string>
+    <string name="mentor_step_prefill_hint">Tambahkan foto atau ketuk Kirim untuk tanya langkah ini.</string>
+
+    <!-- Nearby Tab -->
+    <string name="nearby_permission_title">Cari bengkel dan toko bangunan terdekat</string>
+    <string name="nearby_permission_body">Izinkan lokasi untuk cari bantuan dan bagikan koordinat.</string>
+    <string name="nearby_grant_btn">Izinkan Lokasi</string>
+    <string name="nearby_cat_auto">Bengkel</string>
+    <string name="nearby_cat_hardware">Toko Material</string>
+    <string name="nearby_cat_gas">SPBU</string>
+    <string name="nearby_loading">Mencari tempat terdekat lewat OpenStreetMap...</string>
+    <string name="nearby_empty">Belum ada titik cocok dalam radius 4 km di OpenStreetMap. Kamu tetap bisa cari langsung di Google Maps.</string>
+    <string name="nearby_error_offline">Gagal memuat daftar tempat saat ini (offline atau server sibuk). Koordinat GPS dan Bagikan Lokasi tetap jalan.</string>
+    <string name="nearby_open_maps_fallback">Cari di Google Maps</string>
+    <string name="nearby_directions">Rute</string>
+    <string name="nearby_share_location">Bagikan</string>
+    <string name="nearby_location_ready">Lokasi siap</string>
+    <string name="nearby_weather_fmt">%1$.0f C, %2$s</string>
+    <string name="nearby_weather_rain">Hujan</string>
+    <string name="nearby_weather_clear">Cerah</string>
+    <string name="nearby_share_message">Halo, aku lagi butuh bantuan di lokasi ini: https://maps.google.com/?q=%1$.5f,%2$.5f (Lat %1$.5f, Lon %2$.5f)</string>
+    <string name="nearby_no_gps_yet">Masih mengunci sinyal GPS. Geser dekat jendela atau keluar ruangan, lalu ketuk Coba Lagi.</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">Profil</string>
+    <string name="profile_completed_fmt">%1$d panduan selesai</string>
+    <string name="profile_pride_heading">Pride Log</string>
+    <string name="profile_pride_sub">%1$d selesai</string>
+    <string name="profile_pride_empty">Belum ada panduan yang diselesaikan. Selesaikan satu panduan dulu, nanti tercatat di sini.</string>
+    <string name="profile_reminders_heading">Pengingat Perawatan</string>
+    <string name="profile_reminders_sub">%1$d tersimpan</string>
+    <string name="profile_reminders_empty">Belum ada pengingat tersimpan.</string>
+    <string name="profile_add_reminder">Tambah Pengingat</string>
+    <string name="profile_reminder_title_hint">Contoh: Cek oli mesin</string>
+    <string name="profile_reminder_note_hint">Contoh: Tiap 2.000 km atau 3 bulan</string>
+    <string name="profile_settings_heading">Pengaturan</string>
+    <string name="profile_settings_sub">Bahasa dan tampilan</string>
+    <string name="profile_language_label">Bahasa</string>
+    <string name="profile_theme_label">Tampilan</string>
+    <string name="profile_theme_system">Ikuti Sistem</string>
+    <string name="profile_theme_light">Terang</string>
+    <string name="profile_theme_dark">Gelap</string>
+    <string name="profile_logout">Keluar Akun</string>
+
+    <!-- Apple Minimal Redesign & RelyPoints -->
+    <string name="greeting_morning">Selamat pagi, %1$s</string>
+    <string name="greeting_afternoon">Selamat siang, %1$s</string>
+    <string name="greeting_evening">Selamat malam, %1$s</string>
+    <string name="home_welcome_sub">Selamat datang di RelyGo</string>
+    <string name="points_balance_label">Poin RelyGo</string>
+    <string name="points_themes_soon_chip">Tema segera</string>
+    <string name="points_cta_next_guide">Mulai panduan berikutnya</string>
+    <string name="points_cta_explore">Lihat panduan</string>
+    <string name="points_toggle_cd">Sembunyikan atau tampilkan poin</string>
+    <string name="points_delta_fmt">+%1$d pts</string>
+    <string name="points_earned_badge">+%1$d pts didapat</string>
+    <string name="points_sheet_title">Poin RelyGo</string>
+    <string name="points_sheet_subtitle">Kumpulkan poin setiap kali kamu belajar dan memakai fitur aplikasi.</string>
+    <string name="points_sheet_earn_heading">Cara mengumpulkan poin</string>
+    <string name="points_sheet_earn_rules">Buka aplikasi harian: +15 pts\nSelesaikan panduan (pertama kali): +50 pts\nLatih ulang panduan: +15 pts\nGunakan perkakas saku: +10 pts\nTanya Mentor atau simpan pengingat: +10 pts</string>
+    <string name="points_sheet_themes_heading">Toko Tema (Segera Hadir)</string>
+    <string name="points_sheet_themes_body">Poin yang kamu kumpulkan sekarang tersimpan aman di perangkat ini. Pilihan tema kustom yang bisa dibuka dengan poin sedang dirancang untuk pembaruan berikutnya.</string>
+    <string name="points_sheet_close">Mengerti</string>
+    <string name="points_reason_daily">Masuk harian</string>
+    <string name="points_reason_guide_fmt">Panduan: %1$s</string>
+    <string name="points_reason_tool_fmt">Alat: %1$s</string>
+    <string name="points_reason_mentor">Sesi Mentor</string>
+    <string name="points_reason_reminder">Pengingat disimpan</string>
+    <string name="home_quick_guides">Panduan pilihan</string>
+    <string name="home_see_all">Lihat semua</string>
+    <string name="home_recent_activity">Aktivitas terakhir</string>
+    <string name="home_activity_empty">Buka panduan atau perkakas untuk mencatat poin pertamamu.</string>
+    <string name="home_card_start">Mulai</string>
+    <string name="cd_reminders_bell">Buka pengingat</string>
+    <string name="all_guides_title">Semua panduan</string>
+    <string name="all_guides_cat_heading">Kategori</string>
+    <string name="all_guides_list_heading">Daftar panduan</string>
+    <string name="activity_title">Aktivitas &amp; Poin</string>
+    <string name="activity_empty">Belum ada riwayat poin. Selesaikan panduan atau pakai perkakas untuk mulai mengumpulkan poin.</string>
+    <string name="rank_starter">Pemula</string>
+    <string name="rank_handy">Terampil</string>
+    <string name="rank_reliable">Andal</string>
+    <string name="rank_goto">Siap Diandalkan</string>
+    <string name="profile_personal_info">Info pribadi</string>
+    <string name="profile_edit">Ubah</string>
+    <string name="profile_edit_nickname_title">Ubah nama panggilan</string>
+    <string name="profile_edit_nickname_hint">Tulis nama panggilanmu</string>
+    <string name="profile_label_nickname">Nama panggilan</string>
+    <string name="profile_label_account">Akun</string>
+    <string name="profile_guest_account">Tamu di HP ini</string>
+    <string name="profile_label_points">Poin RelyGo</string>
+    <string name="profile_label_completed">Panduan selesai</string>
+    <string name="profile_account_info">Akun &amp; log</string>
+    <string name="profile_activity_sub">%1$d pts terkumpul</string>
+    <string name="cd_edit_profile">Ubah nama profil</string>
+    <string name="tools_featured_heading">Alat utama</string>
+    <string name="tools_all_heading">Semua perkakas saku</string>
+    <string name="step_stuck_sub">Minta penjelasan pelan-pelan ke AI Mentor</string>
+    <string name="overview_points_reward">+50 pts</string>
+    <string name="sheet_nickname_subtitle">Ditampilkan di sapaan beranda dan profilmu.</string>
+    <string name="sheet_reminder_subtitle">Catat jadwal cek rutin langsung di HP ini.</string>
+    <string name="sheet_reminder_title_label">Judul</string>
+    <string name="sheet_reminder_note_label">Jadwal atau catatan (opsional)</string>
+    <string name="profile_pride_done_pill">Selesai</string>
+    <string name="tool_card_open">Buka</string>
+
+    <!-- In-App Fullscreen GPS Navigation -->
+    <string name="nav_live_gps">GPS Aktif</string>
+    <string name="nav_calculating">Menghitung rute terbaik...</string>
+    <string name="nav_eta_min_fmt">%1$d mnt</string>
+    <string name="nav_eta_hour_min_fmt">%1$dj %2$dm</string>
+    <string name="nav_steps_show_fmt">Langkah (%1$d)</string>
+    <string name="nav_steps_hide">Tutup langkah</string>
+    <string name="nav_end_route">Akhiri Rute</string>
+    <string name="nav_arrived_title">Tiba di tujuan</string>
+    <string name="nav_arrived_body_fmt">Kamu sudah sampai di %1$s</string>
+    <string name="nav_fallback_badge">Arah Langsung</string>
+    <string name="nav_step_counter_fmt">Langkah %1$d dari %2$d</string>
+    <string name="cd_nav_recenter">Pusatkan peta ke lokasimu</string>
+    <string name="cd_nav_voice">Aktifkan atau matikan panduan suara</string>
+    <string name="cd_nav_zoom_in">Perbesar peta</string>
+    <string name="cd_nav_zoom_out">Perkecil peta</string>
+    <string name="cd_nav_close">Keluar dari navigasi</string>
+    <string name="cd_nav_prev_step">Instruksi belokan sebelumnya</string>
+    <string name="cd_nav_next_step">Instruksi belokan berikutnya</string>
+
+    <!-- Visual Polish Pass -->
+    <string name="home_skills_progress_fmt">%1$d dari %2$d panduan selesai</string>
+    <string name="lang_pill_guides">12 Panduan Offline</string>
+    <string name="lang_pill_sensors">5 Alat Sensor</string>
+    <string name="lang_pill_gps">GPS Langsung</string>
+    <string name="tool_sensor_accel">Akselerometer</string>
+    <string name="tool_sensor_mag">Magnetometer</string>
+    <string name="tool_sensor_light">Cahaya + Senter</string>
+    <string name="tool_sensor_mic">Mikrofon</string>
+    <string name="tool_sensor_prox">Jarak Dekat</string>
+    <string name="profile_stat_points">Poin</string>
+    <string name="profile_stat_guides">Panduan</string>
+    <string name="profile_stat_reminders">Pengingat</string>
+    <string name="complete_total_label">Total Poin RelyGo</string>
+</resources>

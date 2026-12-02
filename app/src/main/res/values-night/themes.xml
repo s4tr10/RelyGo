@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.RelyGo" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/rely_brand_primary</item>
+        <item name="colorOnPrimary">@color/rely_on_brand_primary</item>
+        <item name="colorPrimaryContainer">@color/rely_bg_surface_muted</item>
+        <item name="colorOnPrimaryContainer">@color/rely_text_primary</item>
+        <item name="colorSecondary">@color/rely_brand_accent</item>
+        <item name="colorOnSecondary">@color/rely_on_brand_accent</item>
+        <item name="colorSecondaryContainer">@color/rely_accent_tint</item>
+        <item name="colorOnSecondaryContainer">@color/rely_brand_accent</item>
+        <item name="android:colorBackground">@color/rely_bg_canvas</item>
+        <item name="colorSurface">@color/rely_bg_surface</item>
+        <item name="colorOnSurface">@color/rely_text_primary</item>
+        <item name="colorSurfaceVariant">@color/rely_bg_surface_muted</item>
+        <item name="colorOnSurfaceVariant">@color/rely_text_secondary</item>
+        <item name="colorOutline">@color/rely_stroke_subtle</item>
+        <item name="colorError">@color/rely_status_danger</item>
+        <item name="android:statusBarColor">@color/rely_bg_canvas</item>
+        <item name="android:navigationBarColor">@color/rely_bg_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

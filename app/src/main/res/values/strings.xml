@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RelyGo</string>
+
+    <!-- Navigation & Common -->
+    <string name="nav_home">Home</string>
+    <string name="nav_guides">Guides</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_mentor">Mentor</string>
+    <string name="nav_nearby">Nearby</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_profile">Open profile and settings</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_app_mark">RelyGo placeholder logo</string>
+    <string name="cd_close">Close</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_finish">Finish Guide</string>
+    <string name="action_retry">Try Again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Onboarding: Language -->
+    <string name="lang_title">Choose your language</string>
+    <string name="lang_subtitle">English is default. Switch anytime in Profile.</string>
+    <string name="lang_english_title">English</string>
+    <string name="lang_english_desc">Default global language</string>
+    <string name="lang_indonesian_title">Bahasa Indonesia</string>
+    <string name="lang_indonesian_desc">Bahasa sehari-hari yang santai</string>
+
+    <!-- Onboarding: Auth -->
+    <string name="auth_title">Hey, let us get you set up</string>
+    <string name="auth_subtitle">Save progress on this phone, or continue as guest.</string>
+    <string name="auth_tab_signin">Sign In</string>
+    <string name="auth_tab_create">Create Account</string>
+    <string name="auth_label_nickname">Nickname</string>
+    <string name="auth_hint_nickname">What should we call you?</string>
+    <string name="auth_label_username">Username</string>
+    <string name="auth_hint_username">Pick a short username</string>
+    <string name="auth_label_password">Password</string>
+    <string name="auth_hint_password">At least 4 characters</string>
+    <string name="auth_btn_signin">Sign In to RelyGo</string>
+    <string name="auth_btn_create">Save Profile and Enter</string>
+    <string name="auth_btn_guest">Continue as Guest</string>
+    <string name="auth_change_lang">Change language</string>
+    <string name="auth_error_empty_username">Please enter your username.</string>
+    <string name="auth_error_empty_nickname">Please enter a nickname so we know what to call you.</string>
+    <string name="auth_error_short_password">Password needs at least 4 characters.</string>
+    <string name="auth_error_wrong_credentials">Username or password does not match any profile on this phone.</string>
+    <string name="auth_error_user_exists">That username is already saved on this phone. Try signing in instead.</string>
+    <string name="guest_default_name">Buddy</string>
+
+    <!-- Guides Tab -->
+    <string name="guides_greeting">Hey %1$s, what are we handling today?</string>
+    <string name="guides_sub">Offline-ready step-by-step guides.</string>
+    <string name="guides_featured_label">Recommended first</string>
+    <string name="guides_featured_done_label">Completed</string>
+    <string name="guides_cat_all">All</string>
+    <string name="guides_cat_look">Daily Look</string>
+    <string name="guides_cat_home">Home</string>
+    <string name="guides_cat_road">On the Road</string>
+    <string name="guides_cat_help">Ready to Help</string>
+    <string name="guides_meta_format">%1$d min  |  %2$s</string>
+    <string name="guides_empty">No guides match this category right now. Switch back to All to see every skill.</string>
+
+    <!-- Guide Overview -->
+    <string name="overview_tools_heading">What you will need</string>
+    <string name="overview_safety_heading">Quick heads-up before you start</string>
+    <string name="overview_start_btn">Start Step-by-Step</string>
+    <string name="overview_steps_count">%1$d short steps</string>
+
+    <!-- Guide Step -->
+    <string name="step_progress">Step %1$d of %2$d</string>
+    <string name="step_wave_badge">Hands-free</string>
+    <string name="step_show_tip">Show tip</string>
+    <string name="step_hide_tip">Hide tip</string>
+    <string name="step_dark_banner_text">Area looks dark (%1$d lux). Want the work light on?</string>
+    <string name="step_dark_turn_on">Turn On Light</string>
+    <string name="step_dark_turn_off">Light Off</string>
+    <string name="step_tip_label">Big brother tip</string>
+    <string name="step_read_aloud">Read Aloud</string>
+    <string name="step_stop_reading">Stop Voice</string>
+    <string name="step_stuck_mentor">Stuck? Ask Mentor</string>
+    <string name="step_mentor_context">I am on Step %1$d (%2$s) of %3$s and got stuck. Can you walk me through this calmly?</string>
+
+    <!-- Guide Complete -->
+    <string name="complete_heading">Done, %1$s.</string>
+    <string name="complete_saved_note">Saved to Pride Log.</string>
+    <string name="complete_reminder_btn">Save Maintenance Reminder</string>
+    <string name="complete_reminder_saved">Reminder saved to your Profile.</string>
+    <string name="complete_done_btn">Back to Guides</string>
+
+    <!-- Tools Tab -->
+    <string name="tools_title">Pocket Tools</string>
+    <string name="tools_subtitle">Pick one tool to open.</string>
+    <string name="tool_slope_title">Slope &amp; Level</string>
+    <string name="tool_slope_desc">Jack safety &amp; shelf level</string>
+    <string name="tool_wall_title">Wall Scanner</string>
+    <string name="tool_wall_desc">Scan metal or fields</string>
+    <string name="tool_light_title">Work Light</string>
+    <string name="tool_light_desc">Brightness &amp; flashlight</string>
+    <string name="tool_sound_title">Sound Check</string>
+    <string name="tool_sound_desc">Noise dB &amp; motor hum</string>
+    <string name="tool_wave_title">Wave Control</string>
+    <string name="tool_wave_desc">Hands-free guide gesture</string>
+    <string name="tool_back_to_step">Back to Guide Step</string>
+    <string name="tool_sensor_unavailable">This sensor is not available on this device or emulator.</string>
+
+    <!-- Tool: Slope & Level -->
+    <string name="slope_mode_road">Road Slope (Jack Check)</string>
+    <string name="slope_mode_spirit">Spirit Level (0 deg)</string>
+    <string name="slope_calibrate">Calibrate Zero</string>
+    <string name="slope_reset_cal">Reset</string>
+    <string name="slope_road_safe">Flat enough to jack safely (under 3.5 deg).</string>
+    <string name="slope_road_caution">Slight slope (3.5 to 5 deg). Chock the opposite wheel firmly.</string>
+    <string name="slope_road_unsafe">Too steep (over 5 deg). Do not jack the car here.</string>
+    <string name="slope_spirit_level">Level (within 0.8 deg).</string>
+    <string name="slope_spirit_near">Almost level. Adjust slightly.</string>
+    <string name="slope_spirit_tilted">Tilted. Shift until the bubble centers.</string>
+    <string name="slope_instruction">Lay your phone flat on the road surface or shelf edge.</string>
+
+    <!-- Tool: Wall Scanner -->
+    <string name="wall_calibrate">Calibrate Baseline</string>
+    <string name="wall_baseline_note">Calibrate in open air, then slide slowly across the wall.</string>
+    <string name="wall_clear">Clear: steady background magnetic field.</string>
+    <string name="wall_mild">Mild shift detected. Move slowly to confirm.</string>
+    <string name="wall_anomaly">Metal or magnetic field detected nearby. Double-check before drilling.</string>
+    <string name="wall_honest_note">Pre-check for metal, pipes, or magnetic fields (uT). Not a certified electrical tester.</string>
+    <string name="wall_readout_fmt">Total: %1$.1f uT  |  Change: +%2$.1f uT</string>
+
+    <!-- Tool: Work Light -->
+    <string name="light_lux_fmt">%1$d lux</string>
+    <string name="light_status_dark">Dark area. Turn on the work light so you can see clearly.</string>
+    <string name="light_status_dim">Dim light. Work light may help for tight spots.</string>
+    <string name="light_status_bright">Bright enough to work safely.</string>
+    <string name="light_btn_on">Turn Flashlight On</string>
+    <string name="light_btn_off">Turn Flashlight Off</string>
+    <string name="light_no_flash">No hardware flashlight found on this device.</string>
+    <string name="light_auto_switch">Suggest work light automatically in dark guide steps</string>
+
+    <!-- Tool: Sound Check -->
+    <string name="sound_start">Start Sound Check</string>
+    <string name="sound_stop">Stop Listening</string>
+    <string name="sound_permission_needed">Microphone access is needed to measure decibels and dominant frequency. Audio is processed live and never recorded.</string>
+    <string name="sound_grant_btn">Allow Microphone</string>
+    <string name="sound_db_fmt">%1$.0f dB</string>
+    <string name="sound_hz_fmt">Peak frequency: %1$.0f Hz</string>
+    <string name="sound_quiet">Quiet room level.</string>
+    <string name="sound_normal">Normal conversation or steady motor sound.</string>
+    <string name="sound_loud">Loud sound or heavy hum detected. Check for loose parts or wear ear protection.</string>
+    <string name="sound_privacy_note">Live meter only. RelyGo never saves or uploads microphone audio.</string>
+
+    <!-- Tool: Wave Control -->
+    <string name="wave_test_area">Wave your hand 2 to 5 cm over the top of the screen to test.</string>
+    <string name="wave_last_event_none">Waiting for a wave or hold...</string>
+    <string name="wave_last_next">Detected quick wave: Next step trigger works.</string>
+    <string name="wave_last_repeat">Detected 1.5s hold: Repeat step trigger works.</string>
+    <string name="wave_enable_guides">Enable wave control inside Guides</string>
+    <string name="wave_enable_tts">Read step aloud automatically after waving</string>
+
+    <!-- Mentor Tab -->
+    <string name="mentor_empty_title">Ask anything without feeling awkward</string>
+    <string name="mentor_empty_body">Type, speak, or snap a photo. No judgment.</string>
+    <string name="mentor_chip_photo">Which way loosens a tight bolt?</string>
+    <string name="mentor_chip_laundry">How do I wash a shirt without shrinking it?</string>
+    <string name="mentor_chip_breaker">My house breaker tripped, what first?</string>
+    <string name="mentor_input_hint">Ask your question here...</string>
+    <string name="mentor_cd_camera">Add photo from camera or gallery</string>
+    <string name="mentor_cd_voice">Speak your question</string>
+    <string name="mentor_cd_send">Send message</string>
+    <string name="mentor_cd_remove_photo">Remove attached photo</string>
+    <string name="mentor_loading">Mentor is thinking...</string>
+    <string name="mentor_offline_banner">You are offline right now. Your offline Guides and Pocket Tools still work without internet.</string>
+    <string name="mentor_triage_safe">Safe DIY</string>
+    <string name="mentor_triage_caution">Use Caution</string>
+    <string name="mentor_triage_pro">Call a Pro</string>
+    <string name="mentor_find_nearby_btn">Find Nearby Help</string>
+    <string name="mentor_photo_source_title">Attach a photo</string>
+    <string name="mentor_take_photo">Take Photo</string>
+    <string name="mentor_pick_gallery">Choose from Gallery</string>
+    <string name="mentor_photo_default_prompt">Please check this photo and tell me what it is and how to handle it safely.</string>
+    <string name="mentor_voice_unavailable">Voice input is not available on this device. You can type your question instead.</string>
+    <string name="mentor_clear">Clear</string>
+    <string name="mentor_step_prefill_hint">Add a photo or tap Send to ask about this step.</string>
+
+    <!-- Nearby Tab -->
+    <string name="nearby_permission_title">Find workshops and hardware stores nearby</string>
+    <string name="nearby_permission_body">Allow location to find nearby help and share coordinates.</string>
+    <string name="nearby_grant_btn">Allow Location</string>
+    <string name="nearby_cat_auto">Auto Repair</string>
+    <string name="nearby_cat_hardware">Hardware Store</string>
+    <string name="nearby_cat_gas">Gas Station</string>
+    <string name="nearby_loading">Finding nearby places via OpenStreetMap...</string>
+    <string name="nearby_empty">No matching places found within 4 km on OpenStreetMap. You can still search in Google Maps.</string>
+    <string name="nearby_error_offline">Could not load places right now (offline or server busy). Your GPS coordinates and Share Location still work.</string>
+    <string name="nearby_open_maps_fallback">Search in Google Maps</string>
+    <string name="nearby_directions">Route</string>
+    <string name="nearby_share_location">Share</string>
+    <string name="nearby_location_ready">Location ready</string>
+    <string name="nearby_weather_fmt">%1$.0f C, %2$s</string>
+    <string name="nearby_weather_rain">Rainy</string>
+    <string name="nearby_weather_clear">Dry</string>
+    <string name="nearby_share_message">Hey, I need a hand at this location: https://maps.google.com/?q=%1$.5f,%2$.5f (Lat %1$.5f, Lon %2$.5f)</string>
+    <string name="nearby_no_gps_yet">Still getting GPS lock. Move near a window or step outside, then tap Try Again.</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_completed_fmt">%1$d guides completed</string>
+    <string name="profile_pride_heading">Pride Log</string>
+    <string name="profile_pride_sub">%1$d finished</string>
+    <string name="profile_pride_empty">No completed guides yet. Finish your first guide and it will show up here.</string>
+    <string name="profile_reminders_heading">Maintenance Reminders</string>
+    <string name="profile_reminders_sub">%1$d saved</string>
+    <string name="profile_reminders_empty">No reminders saved yet.</string>
+    <string name="profile_add_reminder">Add Reminder</string>
+    <string name="profile_reminder_title_hint">Example: Check engine oil</string>
+    <string name="profile_reminder_note_hint">Example: Every 2,000 km or 3 months</string>
+    <string name="profile_settings_heading">Settings</string>
+    <string name="profile_settings_sub">Language and appearance</string>
+    <string name="profile_language_label">Language</string>
+    <string name="profile_theme_label">Appearance</string>
+    <string name="profile_theme_system">System</string>
+    <string name="profile_theme_light">Light</string>
+    <string name="profile_theme_dark">Dark</string>
+    <string name="profile_logout">Log Out</string>
+
+    <!-- Apple Minimal Redesign & RelyPoints -->
+    <string name="greeting_morning">Good morning, %1$s</string>
+    <string name="greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="greeting_evening">Good evening, %1$s</string>
+    <string name="home_welcome_sub">Welcome to RelyGo</string>
+    <string name="points_balance_label">RelyPoints</string>
+    <string name="points_themes_soon_chip">Themes soon</string>
+    <string name="points_cta_next_guide">Start next guide</string>
+    <string name="points_cta_explore">Explore guides</string>
+    <string name="points_toggle_cd">Toggle points visibility</string>
+    <string name="points_delta_fmt">+%1$d pts</string>
+    <string name="points_earned_badge">+%1$d pts earned</string>
+    <string name="points_sheet_title">RelyPoints</string>
+    <string name="points_sheet_subtitle">Collect points naturally as you build practical skills.</string>
+    <string name="points_sheet_earn_heading">How you earn points</string>
+    <string name="points_sheet_earn_rules">Daily open: +15 pts\nFinish a guide (first time): +50 pts\nPractice a guide again: +15 pts\nOpen a pocket tool: +10 pts\nAsk Mentor or save reminder: +10 pts</string>
+    <string name="points_sheet_themes_heading">Theme Shop (Coming Soon)</string>
+    <string name="points_sheet_themes_body">Points you collect now stay saved on this device. Custom app themes you can unlock with RelyPoints are planned for a future update.</string>
+    <string name="points_sheet_close">Got it</string>
+    <string name="points_reason_daily">Daily check-in</string>
+    <string name="points_reason_guide_fmt">Guide: %1$s</string>
+    <string name="points_reason_tool_fmt">Tool: %1$s</string>
+    <string name="points_reason_mentor">Mentor session</string>
+    <string name="points_reason_reminder">Reminder saved</string>
+    <string name="home_quick_guides">Quick guides</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_recent_activity">Recent activity</string>
+    <string name="home_activity_empty">Open a guide or pocket tool to log your first RelyPoints.</string>
+    <string name="home_card_start">Start</string>
+    <string name="cd_reminders_bell">Open reminders</string>
+    <string name="all_guides_title">All guides</string>
+    <string name="all_guides_cat_heading">Category</string>
+    <string name="all_guides_list_heading">Guides</string>
+    <string name="activity_title">Activity &amp; Points</string>
+    <string name="activity_empty">No points activity yet. Complete a guide or use a tool to start earning.</string>
+    <string name="rank_starter">Starter</string>
+    <string name="rank_handy">Handy</string>
+    <string name="rank_reliable">Reliable</string>
+    <string name="rank_goto">Go-To Pro</string>
+    <string name="profile_personal_info">Personal info</string>
+    <string name="profile_edit">Edit</string>
+    <string name="profile_edit_nickname_title">Edit nickname</string>
+    <string name="profile_edit_nickname_hint">Enter your nickname</string>
+    <string name="profile_label_nickname">Nickname</string>
+    <string name="profile_label_account">Account</string>
+    <string name="profile_guest_account">Guest on this phone</string>
+    <string name="profile_label_points">RelyPoints</string>
+    <string name="profile_label_completed">Skills completed</string>
+    <string name="profile_account_info">Account &amp; tools</string>
+    <string name="profile_activity_sub">%1$d pts collected</string>
+    <string name="cd_edit_profile">Edit profile nickname</string>
+    <string name="tools_featured_heading">Featured tools</string>
+    <string name="tools_all_heading">All pocket tools</string>
+    <string name="step_stuck_sub">Get calm step-by-step help from AI Mentor</string>
+    <string name="overview_points_reward">+50 pts</string>
+    <string name="sheet_nickname_subtitle">Shown on your home greeting and profile.</string>
+    <string name="sheet_reminder_subtitle">Keep track of routine checks on this device.</string>
+    <string name="sheet_reminder_title_label">Title</string>
+    <string name="sheet_reminder_note_label">Interval or note (optional)</string>
+    <string name="profile_pride_done_pill">Done</string>
+    <string name="tool_card_open">Open</string>
+
+    <!-- In-App Fullscreen GPS Navigation -->
+    <string name="nav_live_gps">Live GPS</string>
+    <string name="nav_calculating">Calculating best route...</string>
+    <string name="nav_eta_min_fmt">%1$d min</string>
+    <string name="nav_eta_hour_min_fmt">%1$dh %2$dm</string>
+    <string name="nav_steps_show_fmt">Steps (%1$d)</string>
+    <string name="nav_steps_hide">Hide steps</string>
+    <string name="nav_end_route">End Route</string>
+    <string name="nav_arrived_title">Arrived</string>
+    <string name="nav_arrived_body_fmt">You have reached %1$s</string>
+    <string name="nav_fallback_badge">Direct GPS</string>
+    <string name="nav_step_counter_fmt">Step %1$d of %2$d</string>
+    <string name="cd_nav_recenter">Recenter map on your location</string>
+    <string name="cd_nav_voice">Toggle voice guidance</string>
+    <string name="cd_nav_zoom_in">Zoom in map</string>
+    <string name="cd_nav_zoom_out">Zoom out map</string>
+    <string name="cd_nav_close">Exit navigation</string>
+    <string name="cd_nav_prev_step">Previous turn instruction</string>
+    <string name="cd_nav_next_step">Next turn instruction</string>
+
+    <!-- Visual Polish Pass -->
+    <string name="home_skills_progress_fmt">%1$d of %2$d skills mastered</string>
+    <string name="lang_pill_guides">12 Offline Guides</string>
+    <string name="lang_pill_sensors">5 Sensor Tools</string>
+    <string name="lang_pill_gps">Live GPS</string>
+    <string name="tool_sensor_accel">Accelerometer</string>
+    <string name="tool_sensor_mag">Magnetometer</string>
+    <string name="tool_sensor_light">Light + Flash</string>
+    <string name="tool_sensor_mic">Microphone</string>
+    <string name="tool_sensor_prox">Proximity</string>
+    <string name="profile_stat_points">Points</string>
+    <string name="profile_stat_guides">Guides</string>
+    <string name="profile_stat_reminders">Reminders</string>
+    <string name="complete_total_label">Total RelyPoints</string>
+</resources>

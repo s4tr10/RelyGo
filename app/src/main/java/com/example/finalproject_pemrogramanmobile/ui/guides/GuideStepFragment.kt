@@ -1,0 +1,341 @@
+package com.example.finalproject_pemrogramanmobile.ui.guides
+
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.PathInterpolator
+import androidx.fragment.app.Fragment
+import com.example.finalproject_pemrogramanmobile.MainActivity
+import com.example.finalproject_pemrogramanmobile.R
+import com.example.finalproject_pemrogramanmobile.data.local.GuideRepository
+import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
+import com.example.finalproject_pemrogramanmobile.data.model.GuideItem
+import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
+import com.example.finalproject_pemrogramanmobile.data.model.StepVisualRegistry
+import com.example.finalproject_pemrogramanmobile.databinding.FragmentGuideStepBinding
+import com.example.finalproject_pemrogramanmobile.sensors.LightStatus
+import com.example.finalproject_pemrogramanmobile.sensors.WaveControlEngine
+import com.example.finalproject_pemrogramanmobile.sensors.WorkLightEngine
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
+import java.util.Locale
+
+class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
+
+    private var _binding: FragmentGuideStepBinding? = null
+    private val binding get() = _binding!!
+
+    private var guide: GuideItem? = null
+    private var stepIndex = 0
+    private var tipExpanded = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var isSpeaking = false
+
+    private lateinit var waveEngine: WaveControlEngine
+    private lateinit var lightEngine: WorkLightEngine
+
+    private val appleEase = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentGuideStepBinding.inflate(inflater, container, false)
+        stepIndex = savedInstanceState?.getInt(KEY_STEP_INDEX, 0) ?: 0
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val guideId = requireArguments().getString(ARG_GUIDE_ID).orEmpty()
+        guide = GuideRepository.getById(guideId)
+        if (guide == null) return
+
+        tts = TextToSpeech(requireContext(), this)
+        waveEngine = WaveControlEngine(requireContext())
+        lightEngine = WorkLightEngine(requireContext())
+
+        binding.btnStepPrev.attachApplePress(scaleDown = 0.98f)
+        binding.btnStepNext.attachApplePress(scaleDown = 0.98f)
+        binding.btnStepTool.attachApplePress(scaleDown = 0.98f)
+        binding.cardStuckMentor.attachApplePress(scaleDown = 0.98f)
+        binding.btnStepSpeak.attachApplePress(scaleDown = 0.96f)
+
+        binding.btnStepPrev.setOnClickListener {
+            stopSpeaking()
+            if (stepIndex > 0) {
+                stepIndex--
+                renderStep(speakIfAuto = false, animateCard = true)
+            } else {
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+            }
+        }
+
+        binding.btnStepNext.setOnClickListener {
+            stopSpeaking()
+            advanceStep(speakIfAuto = false)
+        }
+
+        binding.btnToggleTipRow.setOnClickListener {
+            tipExpanded = !tipExpanded
+            renderTipState()
+        }
+
+        binding.btnStepSpeak.setOnClickListener {
+            if (isSpeaking || tts?.isSpeaking == true) {
+                stopSpeaking()
+            } else {
+                speakCurrentStep()
+            }
+        }
+
+        binding.btnBannerLight.setOnClickListener {
+            lightEngine.toggleTorch()
+            binding.btnBannerLight.setText(
+                if (lightEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
+            )
+        }
+
+        binding.cardStuckMentor.setOnClickListener {
+            stopSpeaking()
+            val act = requireActivity() as MainActivity
+            val g = guide ?: return@setOnClickListener
+            val step = g.steps[stepIndex]
+            val prompt = getString(
+                R.string.step_mentor_context,
+                step.stepNumber,
+                step.title(act.prefs.language),
+                g.title(act.prefs.language)
+            )
+            act.openMentorWithContext(prompt)
+        }
+
+        renderStep(speakIfAuto = false, animateCard = false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_STEP_INDEX, stepIndex)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val act = requireActivity() as MainActivity
+        val g = guide
+        if (g != null) {
+            val title = g.title(act.prefs.language)
+            act.setTopBarTitle(title)
+            binding.root.post {
+                if (isAdded && _binding != null) {
+                    act.setTopBarTitle(title)
+                }
+            }
+        }
+
+        if (act.prefs.waveControlEnabled && waveEngine.isSupported()) {
+            binding.tvWaveBadge.visibility = View.VISIBLE
+            waveEngine.start(
+                onNext = {
+                    if (isAdded) {
+                        advanceStep(speakIfAuto = act.prefs.autoTtsOnWave)
+                    }
+                },
+                onRepeat = {
+                    if (isAdded) {
+                        speakCurrentStep()
+                    }
+                }
+            )
+        } else {
+            binding.tvWaveBadge.visibility = View.GONE
+        }
+
+        if (act.prefs.autoDarkLightBanner && lightEngine.isLightSensorSupported()) {
+            lightEngine.start { lux, status ->
+                if (!isAdded || _binding == null) return@start
+                val show = (status == LightStatus.DARK || lightEngine.isTorchOn) && lightEngine.isTorchSupported()
+                binding.cardDarkBanner.visibility = if (show) View.VISIBLE else View.GONE
+                binding.tvDarkBanner.text = getString(R.string.step_dark_banner_text, lux.toInt())
+                binding.btnBannerLight.setText(
+                    if (lightEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
+                )
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        waveEngine.stop()
+        lightEngine.stop()
+        lightEngine.setTorch(false)
+        stopSpeaking()
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        tts = null
+        super.onDestroy()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val act = activity as? MainActivity
+            val lang = act?.prefs?.language ?: AppLanguage.ENGLISH
+            val targetLocale = if (lang == AppLanguage.INDONESIAN) {
+                Locale.forLanguageTag("id-ID")
+            } else {
+                Locale.US
+            }
+            tts?.language = targetLocale
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) {
+                    activity?.runOnUiThread {
+                        if (_binding != null) {
+                            isSpeaking = false
+                            binding.tvStepSpeakLabel.setText(R.string.step_read_aloud)
+                        }
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    activity?.runOnUiThread {
+                        if (_binding != null) {
+                            isSpeaking = false
+                            binding.tvStepSpeakLabel.setText(R.string.step_read_aloud)
+                        }
+                    }
+                }
+            })
+            ttsReady = true
+        }
+    }
+
+    private fun advanceStep(speakIfAuto: Boolean) {
+        val g = guide ?: return
+        if (stepIndex < g.steps.lastIndex) {
+            stepIndex++
+            renderStep(speakIfAuto = speakIfAuto, animateCard = true)
+        } else {
+            (requireActivity() as MainActivity).openGuideComplete(g.id)
+        }
+    }
+
+    private fun renderStep(speakIfAuto: Boolean, animateCard: Boolean) {
+        val act = requireActivity() as MainActivity
+        val g = guide ?: return
+        val lang = act.prefs.language
+        val step = g.steps[stepIndex]
+        tipExpanded = false
+
+        act.setTopBarTitle(g.title(lang))
+        binding.tvStepProgress.text = getString(R.string.step_progress, step.stepNumber, g.steps.size)
+        binding.tvStepNumberPill.text = "%02d".format(Locale.US, step.stepNumber)
+        binding.progressStep.max = g.steps.size
+        binding.progressStep.progress = step.stepNumber
+
+        binding.stepDiagramView.setVisual(StepVisualRegistry.resolve(g.id, step.stepNumber))
+        binding.stepDiagramView.contentDescription = step.title(lang)
+
+        binding.tvStepTitle.text = step.title(lang)
+        binding.tvStepInstruction.text = step.instruction(lang)
+        binding.tvStepTip.text = step.tip(lang)
+        renderTipState()
+
+        val toolType = step.toolType
+        val toolLabel = step.toolActionLabel(lang)
+        if (toolType != null && !toolLabel.isNullOrBlank()) {
+            binding.btnStepTool.visibility = View.VISIBLE
+            binding.btnStepTool.text = toolLabel
+            binding.btnStepTool.setOnClickListener {
+                act.openTool(
+                    type = toolType,
+                    fromGuideStep = true,
+                    slopeMode = step.slopeMode ?: SlopeToolMode.ROAD_SLOPE
+                )
+            }
+        } else {
+            binding.btnStepTool.visibility = View.GONE
+        }
+
+        binding.btnStepNext.setText(
+            if (stepIndex == g.steps.lastIndex) R.string.action_finish else R.string.action_next
+        )
+
+        if (animateCard && !AppleMotion.isReducedMotion(requireContext())) {
+            val shiftPx = 10f * resources.displayMetrics.density
+            binding.cardStepMain.animate().cancel()
+            binding.cardStepMain.alpha = 0.6f
+            binding.cardStepMain.translationY = shiftPx
+            binding.cardStepMain.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(200L)
+                .setInterpolator(appleEase)
+                .start()
+        }
+
+        if (speakIfAuto) {
+            speakCurrentStep()
+        }
+    }
+
+    private fun renderTipState() {
+        binding.tvStepTip.visibility = if (tipExpanded) View.VISIBLE else View.GONE
+        binding.tvToggleTipLabel.setText(
+            if (tipExpanded) R.string.step_hide_tip else R.string.step_show_tip
+        )
+        val targetAngle = if (tipExpanded) 90f else 0f
+        if (AppleMotion.isReducedMotion(requireContext())) {
+            binding.ivTipChevron.rotation = targetAngle
+        } else {
+            binding.ivTipChevron.animate()
+                .rotation(targetAngle)
+                .setDuration(180L)
+                .setInterpolator(appleEase)
+                .start()
+        }
+    }
+
+    private fun speakCurrentStep() {
+        val g = guide ?: return
+        val act = activity as? MainActivity ?: return
+        val lang = act.prefs.language
+        val step = g.steps[stepIndex]
+        if (ttsReady) {
+            isSpeaking = true
+            binding.tvStepSpeakLabel.setText(R.string.step_stop_reading)
+            val speech = "${step.title(lang)}. ${step.instruction(lang)}"
+            tts?.speak(speech, TextToSpeech.QUEUE_FLUSH, null, "step_${step.stepNumber}")
+        }
+    }
+
+    private fun stopSpeaking() {
+        tts?.stop()
+        isSpeaking = false
+        if (_binding != null) {
+            binding.tvStepSpeakLabel.setText(R.string.step_read_aloud)
+        }
+    }
+
+    companion object {
+        private const val ARG_GUIDE_ID = "guide_id"
+        private const val KEY_STEP_INDEX = "step_index"
+        fun newInstance(guideId: String): GuideStepFragment {
+            return GuideStepFragment().apply {
+                arguments = Bundle().apply { putString(ARG_GUIDE_ID, guideId) }
+            }
+        }
+    }
+}
