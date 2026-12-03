@@ -1,5 +1,7 @@
 package com.example.finalproject_pemrogramanmobile.ui.guides
 
+import android.app.Dialog
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -9,6 +11,10 @@ import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
@@ -17,7 +23,9 @@ import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.data.model.GuideItem
 import com.example.finalproject_pemrogramanmobile.data.model.SensorToolType
 import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
+import com.example.finalproject_pemrogramanmobile.data.model.StepVisualId
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualRegistry
+import com.example.finalproject_pemrogramanmobile.databinding.DialogStepImageZoomBinding
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentGuideStepBinding
 import com.example.finalproject_pemrogramanmobile.sensors.LightStatus
 import com.example.finalproject_pemrogramanmobile.sensors.WaveControlEngine
@@ -34,6 +42,8 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
     private var guide: GuideItem? = null
     private var stepIndex = 0
     private var tipExpanded = false
+    private var currentVisualId: StepVisualId = StepVisualId.TIE_1_DRAPE
+    private var zoomDialog: Dialog? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var isSpeaking = false
@@ -69,6 +79,13 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         binding.cardStuckMentor.attachApplePress(scaleDown = 0.98f)
         binding.btnStepSpeak.attachApplePress(scaleDown = 0.96f)
         binding.tvWaveBadge.attachApplePress(scaleDown = 0.95f)
+        binding.boxStepVisual.attachApplePress(scaleDown = 0.985f)
+        binding.boxStepVisual.setOnClickListener {
+            val g = guide ?: return@setOnClickListener
+            val act = activity as? MainActivity ?: return@setOnClickListener
+            val step = g.steps[stepIndex]
+            showStepZoomDialog(step.stepNumber, step.title(act.prefs.language), currentVisualId)
+        }
         binding.tvWaveBadge.setOnClickListener {
             (activity as? MainActivity)?.openTool(
                 type = SensorToolType.WAVE_CONTROL,
@@ -216,6 +233,8 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroyView() {
+        zoomDialog?.dismiss()
+        zoomDialog = null
         super.onDestroyView()
         _binding = null
     }
@@ -278,8 +297,22 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         binding.progressStep.max = g.steps.size
         binding.progressStep.progress = step.stepNumber
 
-        binding.stepDiagramView.setVisual(StepVisualRegistry.resolve(g.id, step.stepNumber))
-        binding.stepDiagramView.contentDescription = step.title(lang)
+        val visualId = StepVisualRegistry.resolve(g.id, step.stepNumber)
+        currentVisualId = visualId
+        val editorialRes = StepIllustrationRegistry.drawableResForOrNull(visualId)
+        if (editorialRes != null) {
+            binding.boxStepVisual.setBackgroundResource(R.drawable.bg_illustration_frame)
+            binding.ivStepIllustration.setImageResource(editorialRes)
+            binding.ivStepIllustration.visibility = View.VISIBLE
+            binding.stepDiagramView.visibility = View.GONE
+        } else {
+            binding.boxStepVisual.setBackgroundResource(R.drawable.bg_input_box)
+            binding.ivStepIllustration.setImageDrawable(null)
+            binding.ivStepIllustration.visibility = View.GONE
+            binding.stepDiagramView.setVisual(visualId)
+            binding.stepDiagramView.visibility = View.VISIBLE
+        }
+        binding.boxStepVisual.contentDescription = getString(R.string.cd_step_visual_zoom, step.title(lang))
 
         binding.tvStepTitle.text = step.title(lang)
         binding.tvStepInstruction.text = step.instruction(lang)
@@ -322,6 +355,68 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         if (speakIfAuto) {
             speakCurrentStep()
         }
+    }
+
+    private fun showStepZoomDialog(stepNumber: Int, stepTitle: String, visualId: StepVisualId) {
+        if (!isAdded || _binding == null) return
+        zoomDialog?.dismiss()
+
+        val dialog = Dialog(requireContext(), android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val dialogBinding = DialogStepImageZoomBinding.inflate(LayoutInflater.from(requireContext()))
+        dialog.setContentView(dialogBinding.root)
+
+        dialog.window?.let { window ->
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(dialogBinding.rootZoomDialog) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        dialogBinding.tvZoomStepPill.text = "%02d".format(Locale.US, stepNumber)
+        dialogBinding.tvZoomTitle.text = stepTitle
+        dialogBinding.ivZoomPhoto.contentDescription = stepTitle
+
+        var snapshotBitmap: Bitmap? = null
+        val editorialRes = StepIllustrationRegistry.drawableResForOrNull(visualId)
+        if (editorialRes != null) {
+            dialogBinding.ivZoomPhoto.setImageResource(editorialRes)
+        } else {
+            binding.stepDiagramView.setVisual(visualId)
+            snapshotBitmap = binding.stepDiagramView.renderSnapshotBitmap(1280, 720)
+            dialogBinding.ivZoomPhoto.setImageBitmap(snapshotBitmap)
+        }
+
+        dialogBinding.ivZoomPhoto.onZoomChanged = { isZoomed ->
+            dialogBinding.btnZoomReset.visibility = if (isZoomed) View.VISIBLE else View.GONE
+        }
+        dialogBinding.btnZoomReset.setOnClickListener {
+            dialogBinding.ivZoomPhoto.resetZoom()
+        }
+        dialogBinding.btnZoomClose.setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.setOnDismissListener {
+            dialogBinding.ivZoomPhoto.setImageDrawable(null)
+            snapshotBitmap?.let { bmp ->
+                if (!bmp.isRecycled) bmp.recycle()
+            }
+            snapshotBitmap = null
+            if (zoomDialog === dialog) {
+                zoomDialog = null
+            }
+        }
+
+        zoomDialog = dialog
+        dialog.show()
     }
 
     private fun renderTipState() {

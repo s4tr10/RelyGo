@@ -388,4 +388,10 @@
     <string name="cd_step_wave_badge">Buka pengaturan Kontrol Lambaian</string>
     <string name="profile_pride_empty_title">Pride Log kamu dimulai di sini</string>
     <string name="profile_reminders_empty_title">Belum ada pengingat perawatan</string>
+
+    <!-- Editorial Step Illustrations & Lightbox -->
+    <string name="step_tap_zoom">Perbesar</string>
+    <string name="step_zoom_hint">Cubit atau ketuk dua kali untuk memperbesar</string>
+    <string name="step_zoom_reset">Atur ulang</string>
+    <string name="cd_step_visual_zoom">Ilustrasi langkah: %1$s. Ketuk untuk memperbesar.</string>
 </resources>

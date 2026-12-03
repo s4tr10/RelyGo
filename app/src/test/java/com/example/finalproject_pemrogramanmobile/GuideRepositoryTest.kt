@@ -6,6 +6,7 @@ import com.example.finalproject_pemrogramanmobile.data.model.GuideCategory
 import com.example.finalproject_pemrogramanmobile.data.model.SensorToolType
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualId
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualRegistry
+import com.example.finalproject_pemrogramanmobile.ui.guides.StepIllustrationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -98,5 +99,14 @@ class GuideRepositoryTest {
         assertTrue(mismatchedCategory.isEmpty())
 
         assertEquals(GuideRepository.getByCategory(GuideCategory.HOME), GuideRepository.search("   ", GuideCategory.HOME))
+    }
+
+    @Test
+    fun editorialIllustrationRegistryResolvesVerifiedAssetsCleanly() {
+        val mapped = StepVisualId.entries.mapNotNull { StepIllustrationRegistry.drawableResForOrNull(it) }
+        assertEquals(StepVisualId.entries.size, mapped.size)
+        assertEquals(47, mapped.size)
+        assertEquals(47, mapped.toSet().size)
+        assertTrue(mapped.all { it != 0 })
     }
 }

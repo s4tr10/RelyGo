@@ -2,10 +2,14 @@ package com.example.finalproject_pemrogramanmobile.ui.guides.diagrams
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
+import androidx.core.content.ContextCompat
+import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualId
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
 import kotlin.math.min
@@ -71,7 +75,25 @@ class StepDiagramView @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        renderDiagram(canvas, w, h, animPhase)
+    }
 
+    /** Renders a high-resolution snapshot bitmap of the active vector diagram for the lightbox viewer. */
+    fun renderSnapshotBitmap(widthPx: Int = 1280, heightPx: Int = 720): Bitmap {
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(ContextCompat.getColor(context, R.color.rely_bg_canvas))
+        renderDiagram(canvas, widthPx.toFloat(), heightPx.toFloat(), 0.25f)
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = ContextCompat.getColor(context, R.color.rely_stroke_subtle)
+        }
+        canvas.drawRect(1f, 1f, widthPx - 1f, heightPx - 1f, borderPaint)
+        return bitmap
+    }
+
+    private fun renderDiagram(canvas: Canvas, w: Float, h: Float, phase: Float) {
         val scale = min(w / ARTBOARD_W, h / ARTBOARD_H)
         val offsetX = (w - ARTBOARD_W * scale) * 0.5f
         val offsetY = (h - ARTBOARD_H * scale) * 0.5f
@@ -98,7 +120,7 @@ class StepDiagramView @JvmOverloads constructor(
             StepVisualId.LAUNDRY_1_SORT_PILES,
             StepVisualId.LAUNDRY_2_CARE_TAGS,
             StepVisualId.LAUNDRY_3_DRUM_CAP,
-            StepVisualId.LAUNDRY_4_SHAKE_HANG -> DailyLookDiagrams.draw(canvas, visualId, palette, animPhase)
+            StepVisualId.LAUNDRY_4_SHAKE_HANG -> DailyLookDiagrams.draw(canvas, visualId, palette, phase)
 
             StepVisualId.SHELF_1_MARK_FIRST,
             StepVisualId.SHELF_2_WALL_SCAN,
@@ -114,7 +136,7 @@ class StepDiagramView @JvmOverloads constructor(
             StepVisualId.POWER_4_CHANGE_BULB,
             StepVisualId.KNOT_1_SQUARE,
             StepVisualId.KNOT_2_CLOVE_HITCH,
-            StepVisualId.KNOT_3_BOWLINE -> HomeDiagrams.draw(canvas, visualId, palette, animPhase)
+            StepVisualId.KNOT_3_BOWLINE -> HomeDiagrams.draw(canvas, visualId, palette, phase)
 
             StepVisualId.TIRE_1_SLOPE_PARK,
             StepVisualId.TIRE_2_LOOSEN_LUGS,
@@ -131,7 +153,7 @@ class StepDiagramView @JvmOverloads constructor(
             StepVisualId.FIRSTAID_1_PRESS_RINSE,
             StepVisualId.FIRSTAID_2_COVER_CLEAN,
             StepVisualId.FIRSTAID_3_COOL_BURN,
-            StepVisualId.FIRSTAID_4_PROTECT_BLISTER -> RoadHelpDiagrams.draw(canvas, visualId, palette, animPhase)
+            StepVisualId.FIRSTAID_4_PROTECT_BLISTER -> RoadHelpDiagrams.draw(canvas, visualId, palette, phase)
         }
 
         canvas.restore()

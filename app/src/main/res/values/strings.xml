@@ -388,4 +388,10 @@
     <string name="cd_step_wave_badge">Open Wave Control settings</string>
     <string name="profile_pride_empty_title">Your Pride Log starts here</string>
     <string name="profile_reminders_empty_title">No maintenance alerts yet</string>
+
+    <!-- Editorial Step Illustrations & Lightbox -->
+    <string name="step_tap_zoom">Zoom</string>
+    <string name="step_zoom_hint">Pinch or double-tap to zoom</string>
+    <string name="step_zoom_reset">Reset view</string>
+    <string name="cd_step_visual_zoom">Step illustration: %1$s. Tap to zoom.</string>
 </resources>

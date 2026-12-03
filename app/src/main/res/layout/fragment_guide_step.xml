@@ -193,16 +193,61 @@
                     </LinearLayout>
 
                     <FrameLayout
+                        android:id="@+id/boxStepVisual"
                         android:layout_width="match_parent"
-                        android:layout_height="184dp"
+                        android:layout_height="212dp"
                         android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_input_box"
-                        android:clipToOutline="true">
+                        android:background="@drawable/bg_illustration_frame"
+                        android:clickable="true"
+                        android:clipToOutline="true"
+                        android:focusable="true">
 
                         <com.example.finalproject_pemrogramanmobile.ui.guides.diagrams.StepDiagramView
                             android:id="@+id/stepDiagramView"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent" />
+
+                        <ImageView
+                            android:id="@+id/ivStepIllustration"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/boxZoomHint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_margin="10dp"
+                            android:background="@drawable/bg_zoom_badge"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:gravity="center_vertical"
+                            android:importantForAccessibility="noHideDescendants"
+                            android:orientation="horizontal"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="11dp"
+                            android:paddingBottom="5dp">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_zoom_in"
+                                app:tint="@color/rely_zoom_badge_fg" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:text="@string/step_tap_zoom"
+                                android:textColor="@color/rely_zoom_badge_fg"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </FrameLayout>
 
                     <TextView

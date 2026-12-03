@@ -45,4 +45,9 @@
     <color name="rely_tool_sound_icon">#8AC0E8</color>
     <color name="rely_tool_wave_start">#1D3025</color>
     <color name="rely_tool_wave_end">#284032</color>
+
+    <color name="rely_illustration_bg">#ECEAE4</color>
+    <color name="rely_zoom_badge_bg">#E61C1C1E</color>
+    <color name="rely_zoom_badge_fg">#FFFFFF</color>
+    <color name="rely_lightbox_scrim">#F50D0E10</color>
 </resources>
