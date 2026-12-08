@@ -14,11 +14,13 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
+import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -71,6 +73,8 @@ class NearbyFragment : Fragment(), LocationListener {
     private var activeRoute: NavigationRoute? = null
     private var activeStepIndex = 0
     private var routeRequestToken = 0
+    private var placesRequestToken = 0
+    private var lastAutoRerouteMs = 0L
     private var followUserGps = true
     private var voiceEnabled = false
     private var stepsExpanded = false
@@ -149,6 +153,20 @@ class NearbyFragment : Fragment(), LocationListener {
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             val baseUa = settings.userAgentString ?: "Mozilla/5.0 (Linux; Android 14)"
             settings.userAgentString = "$baseUa RelyGo/1.0"
+            addJavascriptInterface(
+                object {
+                    @JavascriptInterface
+                    fun onUserPan() {
+                        activity?.runOnUiThread {
+                            if (isAdded && _binding != null && isNavigationMode && followUserGps) {
+                                followUserGps = false
+                                updateRecenterTint()
+                            }
+                        }
+                    }
+                },
+                MAP_JS_BRIDGE_NAME
+            )
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
@@ -190,6 +208,29 @@ class NearbyFragment : Fragment(), LocationListener {
             }
         }
         binding.btnNearbyMapsFallback.setOnClickListener { openMapsSearchFallback() }
+        binding.btnRefreshNearby.attachApplePress(scaleDown = 0.94f)
+        binding.btnRefreshNearby.setOnClickListener { btn ->
+            if (!AppleMotion.isReducedMotion(requireContext())) {
+                btn.animate().rotationBy(360f).setDuration(420L).start()
+            }
+            if (hasLocationPermission()) {
+                val lm = locationManager
+                val gpsLoc = runCatching { lm?.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
+                val netLoc = runCatching { lm?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
+                val passiveLoc = runCatching { lm?.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER) }.getOrNull()
+                val best = listOfNotNull(gpsLoc, netLoc, passiveLoc).maxByOrNull { it.time }
+                if (best != null) {
+                    currentLat = best.latitude
+                    currentLon = best.longitude
+                    renderMap(best.latitude, best.longitude, emptyList())
+                    loadNearbyPlaces()
+                    loadWeather(best.latitude, best.longitude)
+                    requestGpsUpdates(5000L, 15f)
+                } else {
+                    fetchGpsAndLoad()
+                }
+            }
+        }
         binding.btnShareLocation.setOnClickListener { shareCurrentCoordinates() }
 
         setupNavigationHudControls()
@@ -382,6 +423,15 @@ class NearbyFragment : Fragment(), LocationListener {
                 )
             )
             updateLiveNavigationProgress(location.latitude, location.longitude)
+        } else if (_binding != null) {
+            runMapJs(
+                String.format(
+                    Locale.US,
+                    "if(window.updateUserPosition)window.updateUserPosition(%.6f,%.6f,false);",
+                    location.latitude,
+                    location.longitude
+                )
+            )
         }
     }
 
@@ -418,10 +468,13 @@ class NearbyFragment : Fragment(), LocationListener {
         binding.boxNearbyState.visibility = View.GONE
 
         val category = selectedCategory
+        val token = ++placesRequestToken
         Thread {
             val result = NearbyPlacesClient.fetchNearbyPlaces(lat, lon, category)
             activity?.runOnUiThread {
-                if (!isAdded || _binding == null) return@runOnUiThread
+                if (!isAdded || _binding == null || token != placesRequestToken || category != selectedCategory) {
+                    return@runOnUiThread
+                }
                 binding.boxNearbyLoading.visibility = View.GONE
                 result.onSuccess { list ->
                     if (!isNavigationMode) {
@@ -451,6 +504,7 @@ class NearbyFragment : Fragment(), LocationListener {
 
     private fun renderMap(centerLat: Double, centerLon: Double, places: List<NearbyPlace>) {
         if (_binding == null) return
+        pendingMapJs.clear()
         mapPageReady = false
         val html = NearbyMapHelper.buildMapHtml(
             userLat = centerLat,
@@ -750,17 +804,22 @@ class NearbyFragment : Fragment(), LocationListener {
     private fun updateLiveNavigationProgress(userLat: Double, userLon: Double) {
         val route = activeRoute ?: return
         val dest = activeDestination ?: return
-        val remainingMeters = SensorMath.haversineDistanceMeters(userLat, userLon, dest.lat, dest.lon)
+        val directDestMeters = SensorMath.haversineDistanceMeters(userLat, userLon, dest.lat, dest.lon)
+        val remainingMeters = if (!route.isStraightLineFallback && route.points.size >= 2) {
+            NearbyMapHelper.computeRemainingRouteMeters(userLat, userLon, route.points)
+        } else {
+            directDestMeters
+        }
 
         binding.tvNavDistance.text = formatDistance(remainingMeters)
         val estRatio = if (route.totalDistanceMeters > 10.0) {
-            (remainingMeters / route.totalDistanceMeters).coerceIn(0.05, 1.2)
+            (remainingMeters / route.totalDistanceMeters).coerceIn(0.05, 1.5)
         } else {
             1.0
         }
         binding.tvNavEta.text = formatEta(route.totalDurationSeconds * estRatio)
 
-        if (remainingMeters <= 35.0 && !hasArrived) {
+        if (directDestMeters <= 35.0 && !hasArrived) {
             hasArrived = true
             binding.ivNavManeuver.setImageResource(R.drawable.ic_check)
             binding.tvNavStepDistance.text = getString(R.string.nav_arrived_title)
@@ -771,16 +830,35 @@ class NearbyFragment : Fragment(), LocationListener {
             return
         }
 
+        if (!route.isStraightLineFallback && !hasArrived && route.points.size >= 2) {
+            val offRouteMeters = NearbyMapHelper.distanceToRouteMeters(userLat, userLon, route.points)
+            val nowMs = SystemClock.elapsedRealtime()
+            if (offRouteMeters > 90.0 && nowMs - lastAutoRerouteMs >= 15_000L) {
+                lastAutoRerouteMs = nowMs
+                Toast.makeText(requireContext(), R.string.nav_off_route_rerouting, Toast.LENGTH_SHORT).show()
+                requestRouteForDestination(dest, isRecalculate = true)
+                return
+            }
+        }
+
         val steps = route.steps
-        if (steps.isNotEmpty() && activeStepIndex < steps.lastIndex) {
-            val nextStep = steps[activeStepIndex + 1]
-            val distToNext = SensorMath.haversineDistanceMeters(userLat, userLon, nextStep.lat, nextStep.lon)
-            if (distToNext <= 40.0) {
-                activeStepIndex++
+        if (steps.isNotEmpty()) {
+            val nextIdx = NearbyMapHelper.findBestStepIndex(userLat, userLon, steps, activeStepIndex)
+            if (nextIdx != activeStepIndex) {
+                activeStepIndex = nextIdx
                 renderBannerStep(activeStepIndex)
                 if (voiceEnabled) {
                     speakText(steps[activeStepIndex].instruction)
                 }
+            }
+            if (!hasArrived) {
+                val liveStepDist = if (activeStepIndex < steps.lastIndex) {
+                    val target = steps[activeStepIndex + 1]
+                    SensorMath.haversineDistanceMeters(userLat, userLon, target.lat, target.lon)
+                } else {
+                    directDestMeters
+                }
+                binding.tvNavStepDistance.text = formatDistance(liveStepDist)
             }
         }
     }
@@ -905,7 +983,7 @@ class NearbyFragment : Fragment(), LocationListener {
             } else {
                 AppLanguage.ENGLISH
             }
-            val locale = if (lang == AppLanguage.INDONESIAN) Locale("id", "ID") else Locale.US
+            val locale = if (lang == AppLanguage.INDONESIAN) Locale.forLanguageTag("id-ID") else Locale.US
             tts?.language = locale
             if (voiceEnabled && isAdded && _binding != null) {
                 activeRoute?.steps?.getOrNull(activeStepIndex)?.let { speakText(it.instruction) }
@@ -1037,10 +1115,15 @@ class NearbyFragment : Fragment(), LocationListener {
         ttsReady = false
 
         val webView: WebView = binding.webNearbyMap
+        webView.removeJavascriptInterface(MAP_JS_BRIDGE_NAME)
         webView.stopLoading()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val MAP_JS_BRIDGE_NAME = "RelyMapBridge"
     }
 }

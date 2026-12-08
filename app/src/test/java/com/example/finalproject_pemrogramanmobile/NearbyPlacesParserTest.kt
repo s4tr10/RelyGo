@@ -4,6 +4,7 @@ import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.data.model.NearbyCategory
 import com.example.finalproject_pemrogramanmobile.data.model.NearbyPlace
 import com.example.finalproject_pemrogramanmobile.data.model.RoutePoint
+import com.example.finalproject_pemrogramanmobile.data.model.RouteStep
 import com.example.finalproject_pemrogramanmobile.network.NearbyPlacesClient
 import com.example.finalproject_pemrogramanmobile.ui.nearby.NearbyMapHelper
 import org.junit.Assert.assertEquals
@@ -242,5 +243,41 @@ class NearbyPlacesParserTest {
         assertTrue(html.contains("<body class=\"dark\">"))
         assertTrue(html.contains("#3898FF"))
         assertFalse(html.contains("cartocdn"))
+    }
+
+    @Test
+    fun computesOffRouteDistanceRemainingPolylineAndBestStep() {
+        val polyline = listOf(
+            RoutePoint(-6.2000, 106.8100),
+            RoutePoint(-6.2000, 106.8200),
+            RoutePoint(-6.2100, 106.8200)
+        )
+        // Point sitting right on midpoint of first segment
+        val onRouteDist = NearbyMapHelper.distanceToRouteMeters(-6.2000, 106.8150, polyline)
+        assertTrue("Expected near-zero on-route distance, got $onRouteDist", onRouteDist < 5.0)
+
+        val remainingHalfway = NearbyMapHelper.computeRemainingRouteMeters(-6.2000, 106.8150, polyline)
+        assertTrue("Expected ~1.67km remaining along L-route, got $remainingHalfway", remainingHalfway in 1550.0..1800.0)
+
+        // ~220m north of the east-west segment
+        val offRouteDist = NearbyMapHelper.distanceToRouteMeters(-6.1980, 106.8150, polyline)
+        assertTrue("Expected >180m off-route distance, got $offRouteDist", offRouteDist in 180.0..260.0)
+
+        val steps = listOf(
+            RouteStep("Start", "depart", "straight", 500.0, -6.2000, 106.8100),
+            RouteStep("Turn right", "turn", "right", 600.0, -6.2000, 106.8200),
+            RouteStep("Arrive", "arrive", "", 0.0, -6.2100, 106.8200)
+        )
+        // User skipped step 1 and is already 15m from step 2
+        val bestIdx = NearbyMapHelper.findBestStepIndex(-6.2099, 106.8200, steps, currentIndex = 0)
+        assertEquals(2, bestIdx)
+    }
+
+    @Test
+    fun buildsMapHtmlWithPinchZoomAndPanBridge() {
+        val html = NearbyMapHelper.buildMapHtml(-6.2000, 106.8166, emptyList())
+        assertTrue(html.contains("RelyMapBridge"))
+        assertTrue(html.contains("pinchStartDist"))
+        assertTrue(html.contains("pairDist"))
     }
 }

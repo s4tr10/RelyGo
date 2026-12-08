@@ -29,6 +29,17 @@ class SlopeLevelFragment : Fragment() {
     private var lastPitch = 0f
     private var lastRoll = 0f
     private var lastTotal = 0f
+    private var wasSpiritLevel = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val initialMode = arguments?.getString(ARG_MODE)?.let {
+            runCatching { SlopeToolMode.valueOf(it) }.getOrNull()
+        } ?: SlopeToolMode.ROAD_SLOPE
+        mode = savedInstanceState?.getString(KEY_MODE)?.let {
+            runCatching { SlopeToolMode.valueOf(it) }.getOrNull()
+        } ?: initialMode
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -44,10 +55,6 @@ class SlopeLevelFragment : Fragment() {
         engine = SlopeLevelEngine(requireContext())
 
         val fromStep = arguments?.getBoolean(ARG_FROM_STEP, false) == true
-        val initialMode = arguments?.getString(ARG_MODE)?.let {
-            runCatching { SlopeToolMode.valueOf(it) }.getOrNull()
-        } ?: SlopeToolMode.ROAD_SLOPE
-        mode = initialMode
 
         binding.boxSlopeBackStep.visibility = if (fromStep) View.VISIBLE else View.GONE
         binding.btnSlopeBackToStep.attachApplePress(scaleDown = 0.98f)
@@ -98,10 +105,11 @@ class SlopeLevelFragment : Fragment() {
         binding.btnResetZero.isEnabled = engine.isCalibrated
 
         binding.btnCalibrateZero.setOnClickListener {
-            engine.calibrateZero()
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            binding.btnResetZero.isEnabled = true
-            Toast.makeText(requireContext(), R.string.slope_calibrated_toast, Toast.LENGTH_SHORT).show()
+            if (engine.calibrateZero()) {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                binding.btnResetZero.isEnabled = true
+                Toast.makeText(requireContext(), R.string.slope_calibrated_toast, Toast.LENGTH_SHORT).show()
+            }
         }
         binding.btnResetZero.setOnClickListener {
             engine.resetCalibration()
@@ -115,6 +123,11 @@ class SlopeLevelFragment : Fragment() {
         }
 
         animateStaggerEntrance(binding.boxSlopeSegment, binding.cardSlopeMain, binding.boxSlopeActions)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_MODE, mode.name)
     }
 
     override fun onResume() {
@@ -141,6 +154,9 @@ class SlopeLevelFragment : Fragment() {
         if (mode == SlopeToolMode.SPIRIT_LEVEL) {
             binding.tvSlopeAxes.visibility = View.VISIBLE
             binding.tvSlopeAxes.text = getString(R.string.slope_axes_fmt, pitch, roll)
+        } else if (engine.isCalibrated) {
+            binding.tvSlopeAxes.visibility = View.VISIBLE
+            binding.tvSlopeAxes.setText(R.string.slope_road_calibrated_warn)
         } else {
             binding.tvSlopeAxes.visibility = View.GONE
         }
@@ -149,9 +165,19 @@ class SlopeLevelFragment : Fragment() {
         val bgRes: Int
         val iconRes: Int
         val msgRes: Int
+        val safeThresh: Float
+        val cautionThresh: Float
+        val maxScale: Float
+        val isLocked: Boolean
 
         if (mode == SlopeToolMode.ROAD_SLOPE) {
-            when (SensorMath.evaluateRoadSlope(total)) {
+            wasSpiritLevel = false
+            safeThresh = 3.5f
+            cautionThresh = 5.0f
+            maxScale = 10f
+            val roadStatus = SensorMath.evaluateRoadSlope(total)
+            isLocked = roadStatus == RoadSlopeStatus.SAFE
+            when (roadStatus) {
                 RoadSlopeStatus.SAFE -> {
                     fgRes = R.color.rely_status_safe
                     bgRes = R.color.rely_status_safe_bg
@@ -172,7 +198,16 @@ class SlopeLevelFragment : Fragment() {
                 }
             }
         } else {
-            when (SensorMath.evaluateSpiritLevel(pitch, roll)) {
+            safeThresh = 0.8f
+            cautionThresh = 2.5f
+            maxScale = 6f
+            val spiritStatus = SensorMath.evaluateSpiritLevel(pitch, roll)
+            isLocked = spiritStatus == SpiritLevelStatus.LEVEL
+            if (isLocked && !wasSpiritLevel) {
+                binding.levelGauge.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            }
+            wasSpiritLevel = isLocked
+            when (spiritStatus) {
                 SpiritLevelStatus.LEVEL -> {
                     fgRes = R.color.rely_status_safe
                     bgRes = R.color.rely_status_safe_bg
@@ -194,7 +229,15 @@ class SlopeLevelFragment : Fragment() {
             }
         }
 
-        binding.levelGauge.updateAngles(pitch, roll, fgRes)
+        binding.levelGauge.updateAngles(
+            pitch = pitch,
+            roll = roll,
+            indicatorColorRes = fgRes,
+            safeThresholdDeg = safeThresh,
+            cautionThresholdDeg = cautionThresh,
+            maxScaleDeg = maxScale,
+            locked = isLocked
+        )
         binding.boxSlopeStatus.backgroundTintList = ContextCompat.getColorStateList(ctx, bgRes)
         binding.tvSlopeStatus.setTextColor(ContextCompat.getColor(ctx, fgRes))
         binding.tvSlopeStatus.setText(msgRes)
@@ -213,6 +256,7 @@ class SlopeLevelFragment : Fragment() {
     companion object {
         private const val ARG_FROM_STEP = "from_step"
         private const val ARG_MODE = "mode"
+        private const val KEY_MODE = "saved_mode"
         fun newInstance(fromGuideStep: Boolean, mode: SlopeToolMode): SlopeLevelFragment {
             return SlopeLevelFragment().apply {
                 arguments = Bundle().apply {

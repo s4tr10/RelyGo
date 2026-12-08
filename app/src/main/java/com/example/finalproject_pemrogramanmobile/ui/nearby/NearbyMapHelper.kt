@@ -2,13 +2,118 @@ package com.example.finalproject_pemrogramanmobile.ui.nearby
 
 import com.example.finalproject_pemrogramanmobile.data.model.NearbyPlace
 import com.example.finalproject_pemrogramanmobile.data.model.RoutePoint
+import com.example.finalproject_pemrogramanmobile.data.model.RouteStep
+import com.example.finalproject_pemrogramanmobile.sensors.SensorMath
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.hypot
 
 /**
  * Pure-Kotlin helper that builds the embedded interactive map HTML, auto-fit zoom/center,
- * escaped marker/route JSON, and live JS bridge for fluid in-app navigation.
+ * escaped marker/route JSON, live route progress math, and JS bridge for in-app navigation.
  */
 object NearbyMapHelper {
+
+    private data class RouteProjection(
+        val distanceMeters: Double,
+        val segmentIndex: Int,
+        val projLat: Double,
+        val projLon: Double
+    )
+
+    private fun closestProjectionOnPolyline(
+        userLat: Double,
+        userLon: Double,
+        points: List<RoutePoint>
+    ): RouteProjection? {
+        if (points.isEmpty()) return null
+        if (points.size == 1) {
+            val pt = points[0]
+            return RouteProjection(
+                distanceMeters = SensorMath.haversineDistanceMeters(userLat, userLon, pt.lat, pt.lon),
+                segmentIndex = 0,
+                projLat = pt.lat,
+                projLon = pt.lon
+            )
+        }
+        val cosLat = cos(Math.toRadians(userLat)).coerceAtLeast(0.01)
+        val mPerDegLat = 111320.0
+        val mPerDegLon = 111320.0 * cosLat
+        var best: RouteProjection? = null
+
+        for (i in 0 until points.lastIndex) {
+            val a = points[i]
+            val b = points[i + 1]
+            val ax = (a.lon - userLon) * mPerDegLon
+            val ay = (a.lat - userLat) * mPerDegLat
+            val bx = (b.lon - userLon) * mPerDegLon
+            val by = (b.lat - userLat) * mPerDegLat
+            val dx = bx - ax
+            val dy = by - ay
+            val lenSq = dx * dx + dy * dy
+            val t = if (lenSq > 1e-6) ((-ax * dx - ay * dy) / lenSq).coerceIn(0.0, 1.0) else 0.0
+            val px = ax + t * dx
+            val py = ay + t * dy
+            val dist = hypot(px, py)
+            if (best == null || dist < best.distanceMeters) {
+                best = RouteProjection(
+                    distanceMeters = dist,
+                    segmentIndex = i,
+                    projLat = a.lat + t * (b.lat - a.lat),
+                    projLon = a.lon + t * (b.lon - a.lon)
+                )
+            }
+        }
+        return best
+    }
+
+    fun distanceToRouteMeters(
+        userLat: Double,
+        userLon: Double,
+        points: List<RoutePoint>
+    ): Double {
+        return closestProjectionOnPolyline(userLat, userLon, points)?.distanceMeters ?: Double.MAX_VALUE
+    }
+
+    fun computeRemainingRouteMeters(
+        userLat: Double,
+        userLon: Double,
+        points: List<RoutePoint>
+    ): Double {
+        if (points.isEmpty()) return 0.0
+        if (points.size == 1) {
+            return SensorMath.haversineDistanceMeters(userLat, userLon, points[0].lat, points[0].lon)
+        }
+        val proj = closestProjectionOnPolyline(userLat, userLon, points) ?: return 0.0
+        val segEnd = points[proj.segmentIndex + 1]
+        var remaining = SensorMath.haversineDistanceMeters(proj.projLat, proj.projLon, segEnd.lat, segEnd.lon)
+        for (i in (proj.segmentIndex + 1) until points.lastIndex) {
+            val p1 = points[i]
+            val p2 = points[i + 1]
+            remaining += SensorMath.haversineDistanceMeters(p1.lat, p1.lon, p2.lat, p2.lon)
+        }
+        return remaining
+    }
+
+    fun findBestStepIndex(
+        userLat: Double,
+        userLon: Double,
+        steps: List<RouteStep>,
+        currentIndex: Int,
+        snapThresholdMeters: Double = 45.0
+    ): Int {
+        if (steps.isEmpty()) return 0
+        val clamped = currentIndex.coerceIn(0, steps.lastIndex)
+        var bestIdx = clamped
+        for (j in (clamped + 1)..steps.lastIndex) {
+            val step = steps[j]
+            val dist = SensorMath.haversineDistanceMeters(userLat, userLon, step.lat, step.lon)
+            if (dist <= snapThresholdMeters) {
+                bestIdx = j
+            }
+        }
+        return bestIdx
+    }
 
     fun computeInitialZoom(nearestDistanceMeters: Double?): Int {
         if (nearestDistanceMeters == null) return 14
@@ -341,20 +446,58 @@ object NearbyMapHelper {
             };
             function zoomBy(d){z=Math.max(8,Math.min(18,z+d));render();}
             window.zoomBy=zoomBy;
-            var drag=false,sx=0,sy=0,scx=0,scy=0;
+            var drag=false,sx=0,sy=0,scx=0,scy=0,pannedNotified=false;
+            var ptrs={},pinchStartDist=0;
+            function pointerIds(){return Object.keys(ptrs);}
+            function pairDist(){
+              var ids=pointerIds();
+              if(ids.length<2)return 0;
+              var a=ptrs[ids[0]],b=ptrs[ids[1]];
+              return Math.hypot(a.x-b.x,a.y-b.y);
+            }
             map.addEventListener('pointerdown',function(e){
               if(e.target.className==='zbtn'||e.target.classList.contains('pin'))return;
+              ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
               if(animId){cancelAnimationFrame(animId);animId=0;}
-              drag=true;sx=e.clientX;sy=e.clientY;scx=lon2x(cLon,z);scy=lat2y(cLat,z);tip.style.display='none';
+              var count=pointerIds().length;
+              if(count===1){
+                drag=true;pannedNotified=false;sx=e.clientX;sy=e.clientY;scx=lon2x(cLon,z);scy=lat2y(cLat,z);tip.style.display='none';
+              }else if(count===2){
+                drag=false;
+                pinchStartDist=pairDist();
+              }
             });
             window.addEventListener('pointermove',function(e){
+              if(ptrs[e.pointerId]){ptrs[e.pointerId]={x:e.clientX,y:e.clientY};}
+              var count=pointerIds().length;
+              if(count>=2){
+                drag=false;
+                var d=pairDist();
+                if(pinchStartDist>10&&d>10){
+                  var ratio=d/pinchStartDist;
+                  if(ratio>=1.28){zoomBy(1);pinchStartDist=d;}
+                  else if(ratio<=0.78){zoomBy(-1);pinchStartDist=d;}
+                }
+                return;
+              }
               if(!drag)return;
-              cLon=x2lon(scx-(e.clientX-sx),z);
-              cLat=y2lat(scy-(e.clientY-sy),z);
+              var moveX=e.clientX-sx,moveY=e.clientY-sy;
+              if(!pannedNotified&&Math.hypot(moveX,moveY)>6){
+                pannedNotified=true;
+                if(window.RelyMapBridge&&window.RelyMapBridge.onUserPan){window.RelyMapBridge.onUserPan();}
+              }
+              cLon=x2lon(scx-moveX,z);
+              cLat=y2lat(scy-moveY,z);
               scheduleRender();
             });
-            window.addEventListener('pointerup',function(){drag=false;});
-            window.addEventListener('pointercancel',function(){drag=false;});
+            function clearPointer(e){
+              delete ptrs[e.pointerId];
+              var count=pointerIds().length;
+              if(count<2)pinchStartDist=0;
+              if(count===0)drag=false;
+            }
+            window.addEventListener('pointerup',clearPointer);
+            window.addEventListener('pointercancel',clearPointer);
             window.addEventListener('resize',scheduleRender);
             if(window.ResizeObserver){
               new ResizeObserver(function(){scheduleRender();}).observe(map);

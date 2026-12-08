@@ -12,6 +12,7 @@ import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentToolWaveBinding
 import com.example.finalproject_pemrogramanmobile.sensors.WaveControlEngine
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
+import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
 
 class WaveControlFragment : Fragment() {
 
@@ -19,6 +20,13 @@ class WaveControlFragment : Fragment() {
     private val binding get() = _binding!!
     private lateinit var engine: WaveControlEngine
     private var waveCount = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            waveCount = savedInstanceState.getInt(KEY_WAVE_COUNT, 0)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -36,6 +44,7 @@ class WaveControlFragment : Fragment() {
 
         val fromStep = arguments?.getBoolean(ARG_FROM_STEP, false) == true
         binding.boxWaveBackStep.visibility = if (fromStep) View.VISIBLE else View.GONE
+        binding.btnWaveBackToStep.attachApplePress(scaleDown = 0.98f)
         binding.btnWaveBackToStep.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
@@ -51,7 +60,6 @@ class WaveControlFragment : Fragment() {
         }
 
         val statusRes = when {
-            engine.hasProximitySensor() && engine.hasLightSensor() -> R.string.wave_sensors_both
             engine.hasProximitySensor() -> R.string.wave_sensors_prox
             engine.hasLightSensor() -> R.string.wave_sensors_light
             else -> R.string.tool_sensor_unavailable
@@ -61,6 +69,11 @@ class WaveControlFragment : Fragment() {
         if (!engine.isSupported()) {
             binding.tvWaveLastEvent.setText(R.string.tool_sensor_unavailable)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_WAVE_COUNT, waveCount)
     }
 
     override fun onResume() {
@@ -122,6 +135,7 @@ class WaveControlFragment : Fragment() {
 
     companion object {
         private const val ARG_FROM_STEP = "from_step"
+        private const val KEY_WAVE_COUNT = "saved_wave_count"
         fun newInstance(fromGuideStep: Boolean): WaveControlFragment {
             return WaveControlFragment().apply {
                 arguments = Bundle().apply { putBoolean(ARG_FROM_STEP, fromGuideStep) }

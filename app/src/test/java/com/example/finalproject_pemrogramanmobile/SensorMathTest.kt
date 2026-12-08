@@ -6,6 +6,7 @@ import com.example.finalproject_pemrogramanmobile.sensors.SensorMath
 import com.example.finalproject_pemrogramanmobile.sensors.SoundStatus
 import com.example.finalproject_pemrogramanmobile.sensors.SpiritLevelStatus
 import com.example.finalproject_pemrogramanmobile.sensors.WallScanStatus
+import com.example.finalproject_pemrogramanmobile.sensors.WallScannerFilter
 import com.example.finalproject_pemrogramanmobile.sensors.WaveAction
 import com.example.finalproject_pemrogramanmobile.sensors.WaveGestureDetector
 import org.junit.Assert.assertEquals
@@ -127,5 +128,69 @@ class SensorMathTest {
         assertTrue(SensorMath.normalizeLuxProgress(30f) in 35..50)
         assertTrue(SensorMath.normalizeLuxProgress(150f) in 55..70)
         assertEquals(100, SensorMath.normalizeLuxProgress(5000f))
+    }
+
+    @Test
+    fun tiltDegreesMatchesAndroidAxesAndSigns() {
+        val (topUpPitch, topUpRoll) = SensorMath.computeTiltDegrees(0f, 9.81f, 0f)
+        assertEquals(-90f, topUpPitch, 0.5f)
+        assertEquals(0f, topUpRoll, 0.5f)
+
+        val (rightUpPitch, rightUpRoll) = SensorMath.computeTiltDegrees(9.81f, 0f, 0f)
+        assertEquals(0f, rightUpPitch, 0.5f)
+        assertEquals(-90f, rightUpRoll, 0.5f)
+    }
+
+    @Test
+    fun wallScannerFilterAveragesBaselineSmoothsAndTracksPeak() {
+        val filter = WallScannerFilter(alpha = 0.5f, baselineSampleCount = 5)
+        repeat(4) {
+            val calibrating = filter.onSample(48f)
+            assertTrue(calibrating.isCalibrating)
+            assertEquals(0f, calibrating.deltaUt, 0.01f)
+            assertEquals(WallScanStatus.CLEAR, calibrating.status)
+        }
+        val calibrated = filter.onSample(48f)
+        assertFalse(calibrated.isCalibrating)
+        assertEquals(48f, calibrated.totalUt, 0.01f)
+
+        var peakSeen = 0f
+        repeat(5) {
+            val spike = filter.onSample(98f)
+            peakSeen = spike.peakDeltaUt
+            if (spike.deltaUt >= 35f) {
+                assertEquals(WallScanStatus.ANOMALY, spike.status)
+            }
+        }
+        assertTrue(peakSeen >= 35f)
+
+        val settle = filter.onSample(48f)
+        assertTrue(settle.peakDeltaUt >= peakSeen - 0.01f)
+
+        filter.requestCalibration()
+        val recalibrating = filter.onSample(50f)
+        assertTrue(recalibrating.isCalibrating)
+        assertEquals(0f, recalibrating.peakDeltaUt, 0.01f)
+    }
+
+    @Test
+    fun waveDetectorSuppressesLightTimeoutAndShortGlitches() {
+        val proxOnly = WaveGestureDetector(lightShadowEnabled = false)
+        assertEquals(WaveAction.NONE, proxOnly.onLightSample(200f, 100L))
+        assertEquals(WaveAction.NONE, proxOnly.onLightSample(20f, 300L))
+        assertEquals(WaveAction.NONE, proxOnly.onLightSample(200f, 500L))
+        assertFalse(proxOnly.isActiveNear())
+
+        // Sub-45ms glitch must be ignored
+        assertEquals(WaveAction.NONE, proxOnly.onProximitySample(0f, 5f, 1000L))
+        assertEquals(WaveAction.NONE, proxOnly.onProximitySample(5f, 5f, 1020L))
+
+        // Long >6s light darkening resets silently without firing a spurious NEXT/REPEAT
+        val lightDetector = WaveGestureDetector(lightShadowEnabled = true)
+        assertEquals(WaveAction.NONE, lightDetector.onLightSample(200f, 1000L))
+        assertEquals(WaveAction.NONE, lightDetector.onLightSample(20f, 1200L))
+        assertTrue(lightDetector.isActiveNear())
+        assertEquals(WaveAction.NONE, lightDetector.onLightSample(20f, 8000L))
+        assertFalse(lightDetector.isActiveNear())
     }
 }

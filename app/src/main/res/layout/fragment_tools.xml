@@ -26,17 +26,19 @@
             android:id="@+id/cardToolSlope"
             style="@style/Widget.Material3.CardView.Filled"
             android:layout_width="match_parent"
-            android:layout_height="156dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:clickable="true"
             android:focusable="true"
+            android:minHeight="156dp"
             app:cardCornerRadius="24dp"
             app:cardElevation="0dp">
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_showcase_dark">
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_showcase_dark"
+                android:minHeight="156dp">
 
                 <ImageView
                     android:layout_width="116dp"
@@ -52,7 +54,8 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="156dp"
                     android:orientation="vertical"
                     android:padding="20dp">
 
@@ -140,18 +143,20 @@
                 android:id="@+id/cardToolWall"
                 style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="match_parent"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
+                android:minHeight="172dp"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp">
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_tool_wall">
+                    android:background="@drawable/bg_tool_wall"
+                    android:minHeight="172dp">
 
                     <ImageView
                         android:layout_width="88dp"
@@ -246,18 +251,20 @@
                 android:id="@+id/cardToolLight"
                 style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
+                android:minHeight="172dp"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp">
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_tool_light">
+                    android:background="@drawable/bg_tool_light"
+                    android:minHeight="172dp">
 
                     <ImageView
                         android:layout_width="88dp"
@@ -360,18 +367,20 @@
                 android:id="@+id/cardToolSound"
                 style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="match_parent"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
+                android:minHeight="172dp"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp">
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_tool_sound">
+                    android:background="@drawable/bg_tool_sound"
+                    android:minHeight="172dp">
 
                     <ImageView
                         android:layout_width="88dp"
@@ -466,18 +475,20 @@
                 android:id="@+id/cardToolWave"
                 style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="0dp"
-                android:layout_height="172dp"
+                android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
+                android:minHeight="172dp"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp">
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_tool_wave">
+                    android:background="@drawable/bg_tool_wave"
+                    android:minHeight="172dp">
 
                     <ImageView
                         android:layout_width="88dp"

@@ -63,35 +63,47 @@ class WallScannerFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (engine.isSupported()) {
-            engine.start { totalUt, deltaUt, status ->
+            engine.start { totalUt, deltaUt, peakDeltaUt, status, isCalibrating, accuracyLow ->
                 if (!isAdded || _binding == null) return@start
                 val ctx = requireContext()
                 binding.tvWallDelta.text = getString(R.string.wall_delta_hero_fmt, deltaUt)
-                binding.tvWallReadout.text = getString(R.string.wall_readout_fmt, totalUt, deltaUt)
+                binding.tvWallReadout.text = getString(R.string.wall_readout_peak_fmt, totalUt, peakDeltaUt)
                 binding.progressWall.progress = deltaUt.toInt().coerceIn(0, 100)
 
                 val fgRes: Int
                 val bgRes: Int
                 val iconRes: Int
                 val msgRes: Int
-                when (status) {
-                    WallScanStatus.CLEAR -> {
-                        fgRes = R.color.rely_status_safe
-                        bgRes = R.color.rely_status_safe_bg
-                        iconRes = R.drawable.ic_check
-                        msgRes = R.string.wall_clear
-                    }
-                    WallScanStatus.MILD -> {
-                        fgRes = R.color.rely_status_caution
-                        bgRes = R.color.rely_status_caution_bg
-                        iconRes = R.drawable.ic_warning
-                        msgRes = R.string.wall_mild
-                    }
-                    WallScanStatus.ANOMALY -> {
-                        fgRes = R.color.rely_status_danger
-                        bgRes = R.color.rely_status_danger_bg
-                        iconRes = R.drawable.ic_warning
-                        msgRes = R.string.wall_anomaly
+                if (isCalibrating) {
+                    fgRes = R.color.rely_status_caution
+                    bgRes = R.color.rely_status_caution_bg
+                    iconRes = R.drawable.ic_tool_magnet
+                    msgRes = R.string.wall_calibrating
+                } else if (accuracyLow && status == WallScanStatus.CLEAR) {
+                    fgRes = R.color.rely_status_caution
+                    bgRes = R.color.rely_status_caution_bg
+                    iconRes = R.drawable.ic_warning
+                    msgRes = R.string.wall_low_accuracy_hint
+                } else {
+                    when (status) {
+                        WallScanStatus.CLEAR -> {
+                            fgRes = R.color.rely_status_safe
+                            bgRes = R.color.rely_status_safe_bg
+                            iconRes = R.drawable.ic_check
+                            msgRes = R.string.wall_clear
+                        }
+                        WallScanStatus.MILD -> {
+                            fgRes = R.color.rely_status_caution
+                            bgRes = R.color.rely_status_caution_bg
+                            iconRes = R.drawable.ic_warning
+                            msgRes = R.string.wall_mild
+                        }
+                        WallScanStatus.ANOMALY -> {
+                            fgRes = R.color.rely_status_danger
+                            bgRes = R.color.rely_status_danger_bg
+                            iconRes = R.drawable.ic_warning
+                            msgRes = R.string.wall_anomaly
+                        }
                     }
                 }
                 binding.progressWall.setIndicatorColor(ContextCompat.getColor(ctx, fgRes))

@@ -41,7 +41,11 @@ class ProfileFragment : Fragment() {
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) launchAvatarCamera()
+        if (granted) {
+            launchAvatarCamera()
+        } else if (isAdded) {
+            Toast.makeText(requireContext(), R.string.mentor_camera_denied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private val takePictureLauncher = registerForActivityResult(
@@ -63,6 +67,14 @@ class ProfileFragment : Fragment() {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val savedCameraPath = savedInstanceState?.getString(KEY_CAMERA_TEMP_PATH)
+        if (!savedCameraPath.isNullOrBlank()) {
+            cameraTempFile = File(savedCameraPath)
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -70,6 +82,11 @@ class ProfileFragment : Fragment() {
     ): View {
         _binding = FragmentProfileBinding.inflate(inflater, container, false)
         return binding.root
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        cameraTempFile?.absolutePath?.let { outState.putString(KEY_CAMERA_TEMP_PATH, it) }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -324,6 +341,7 @@ class ProfileFragment : Fragment() {
                 renderProfileInfo(act)
                 dialog.dismiss()
             } else {
+                sheetBinding.etSheetNickname.error = getString(R.string.auth_error_empty_nickname)
                 sheetBinding.etSheetNickname.requestFocus()
             }
         }
@@ -354,5 +372,9 @@ class ProfileFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val KEY_CAMERA_TEMP_PATH = "saved_camera_temp_path"
     }
 }

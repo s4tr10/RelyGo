@@ -33,6 +33,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite"
                     android:fontFeatureSettings="tnum"
                     android:textColor="@color/rely_text_primary"
                     android:textSize="14sp"
@@ -47,7 +48,8 @@
                     android:contentDescription="@string/cd_step_wave_badge"
                     android:focusable="true"
                     android:gravity="center"
-                    android:minHeight="36dp"
+                    android:minHeight="48dp"
+                    android:minWidth="48dp"
                     android:paddingStart="12dp"
                     android:paddingTop="6dp"
                     android:paddingEnd="12dp"
@@ -203,18 +205,12 @@
                         android:clipToOutline="true"
                         android:focusable="true">
 
-                        <com.example.finalproject_pemrogramanmobile.ui.guides.diagrams.StepDiagramView
-                            android:id="@+id/stepDiagramView"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent" />
-
                         <ImageView
                             android:id="@+id/ivStepIllustration"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:contentDescription="@null"
-                            android:scaleType="fitCenter"
-                            android:visibility="gone" />
+                            android:scaleType="fitCenter" />
 
                         <LinearLayout
                             android:id="@+id/boxZoomHint"

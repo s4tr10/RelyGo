@@ -435,7 +435,7 @@ class AppPreferences(context: Context) {
                 )
             )
         }
-        return result.sortedByDescending { it.loggedAtMillis }
+        return sortReminders(result)
     }
 
     fun addReminder(
@@ -454,6 +454,25 @@ class AppPreferences(context: Context) {
         list.add(0, item)
         saveReminders(list)
         return item
+    }
+
+    fun updateReminder(
+        id: String,
+        title: String,
+        note: String,
+        scheduledAtMillis: Long
+    ): MaintenanceReminder? {
+        val list = getReminders().toMutableList()
+        val index = list.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        val updated = list[index].copy(
+            title = title.trim(),
+            note = note.trim(),
+            scheduledAtMillis = scheduledAtMillis
+        )
+        list[index] = updated
+        saveReminders(list)
+        return updated
     }
 
     fun deleteReminder(id: String) {
@@ -544,5 +563,18 @@ class AppPreferences(context: Context) {
         private const val KEY_POINTS_DAILY_DATE = "points_daily_date"
         private const val KEY_POINTS_DAILY_COUNTS = "points_daily_counts"
         private const val KEY_LEGACY_MIGRATED = "acct_legacy_migrated_v1"
+
+        fun sortReminders(
+            list: List<MaintenanceReminder>,
+            nowMillis: Long = System.currentTimeMillis()
+        ): List<MaintenanceReminder> {
+            val upcoming = list
+                .filter { it.scheduledAtMillis > nowMillis }
+                .sortedBy { it.scheduledAtMillis }
+            val pastOrUnscheduled = list
+                .filter { it.scheduledAtMillis <= nowMillis }
+                .sortedByDescending { maxOf(it.scheduledAtMillis, it.loggedAtMillis) }
+            return upcoming + pastOrUnscheduled
+        }
     }
 }

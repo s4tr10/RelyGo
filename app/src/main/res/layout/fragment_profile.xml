@@ -74,18 +74,6 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <ImageButton
-                android:id="@+id/btnEditAvatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="bottom|end"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/cd_edit_avatar_photo"
-                android:elevation="2dp"
-                android:padding="6dp"
-                android:src="@drawable/ic_edit"
-                app:tint="@color/rely_text_primary" />
-
             <View
                 android:layout_width="34dp"
                 android:layout_height="34dp"
@@ -107,6 +95,16 @@
                 android:elevation="3dp"
                 android:src="@drawable/ic_edit"
                 app:tint="@color/rely_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnEditAvatar"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="bottom|end"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_edit_avatar_photo"
+                android:elevation="4dp"
+                android:src="@null" />
         </FrameLayout>
 
         <TextView
@@ -673,18 +671,10 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogout"
-            style="@style/Widget.Material3.Button"
+            style="@style/Widget.RelyGo.Button.Destructive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:elevation="0dp"
-            android:minHeight="52dp"
-            android:stateListAnimator="@null"
-            android:text="@string/profile_logout"
-            android:textAllCaps="false"
-            android:textColor="@color/rely_status_danger"
-            android:textStyle="bold"
-            app:backgroundTint="@color/rely_status_danger_bg"
-            app:cornerRadius="26dp" />
+            android:text="@string/profile_logout" />
     </LinearLayout>
 </ScrollView>

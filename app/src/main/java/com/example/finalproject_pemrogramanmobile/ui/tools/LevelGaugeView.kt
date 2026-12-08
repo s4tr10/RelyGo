@@ -19,6 +19,10 @@ class LevelGaugeView @JvmOverloads constructor(
 
     private var pitchDeg = 0f
     private var rollDeg = 0f
+    private var safeThresholdDeg = 0.8f
+    private var cautionThresholdDeg = 2.5f
+    private var maxScaleDeg = 6f
+    private var isLockedLevel = true
     private var statusColor = ContextCompat.getColor(context, R.color.rely_status_safe)
     private val safeColor = ContextCompat.getColor(context, R.color.rely_status_safe)
     private val hairlineColor = ContextCompat.getColor(context, R.color.rely_stroke_subtle)
@@ -78,9 +82,21 @@ class LevelGaugeView @JvmOverloads constructor(
         color = Color.argb(115, 255, 255, 255)
     }
 
-    fun updateAngles(pitch: Float, roll: Float, indicatorColorRes: Int) {
+    fun updateAngles(
+        pitch: Float,
+        roll: Float,
+        indicatorColorRes: Int,
+        safeThresholdDeg: Float = 0.8f,
+        cautionThresholdDeg: Float = 2.5f,
+        maxScaleDeg: Float = 6f,
+        locked: Boolean = hypot(pitch.toDouble(), roll.toDouble()) <= safeThresholdDeg
+    ) {
         pitchDeg = pitch
         rollDeg = roll
+        this.safeThresholdDeg = safeThresholdDeg.coerceAtLeast(0.1f)
+        this.cautionThresholdDeg = cautionThresholdDeg.coerceAtLeast(this.safeThresholdDeg + 0.1f)
+        this.maxScaleDeg = maxScaleDeg.coerceAtLeast(this.cautionThresholdDeg + 0.5f)
+        isLockedLevel = locked
         statusColor = ContextCompat.getColor(context, indicatorColorRes)
         bubblePaint.color = statusColor
         invalidate()
@@ -93,9 +109,16 @@ class LevelGaugeView @JvmOverloads constructor(
         val outerRadius = (minOf(width, height) / 2f) - ringPaint.strokeWidth * 2f
         if (outerRadius <= 0f) return
 
+        val travel = outerRadius * 0.72f
+        val bubbleRadius = outerRadius * 0.14f
+        val targetRadius = ((safeThresholdDeg / maxScaleDeg) * travel + bubbleRadius)
+            .coerceIn(outerRadius * 0.22f, outerRadius * 0.45f)
+        val midRingRadius = ((cautionThresholdDeg / maxScaleDeg) * travel + bubbleRadius)
+            .coerceIn(targetRadius + density * 6f, outerRadius * 0.78f)
+
         canvas.drawCircle(cx, cy, outerRadius, dialFillPaint)
         canvas.drawCircle(cx, cy, outerRadius, ringPaint)
-        canvas.drawCircle(cx, cy, outerRadius * 0.56f, midRingPaint)
+        canvas.drawCircle(cx, cy, midRingRadius, midRingPaint)
 
         for (i in 0 until 12) {
             val isCardinal = i % 3 == 0
@@ -114,8 +137,6 @@ class LevelGaugeView @JvmOverloads constructor(
         canvas.drawLine(cx - innerStop, cy, cx + innerStop, cy, crossPaint)
         canvas.drawLine(cx, cy - innerStop, cx, cy + innerStop, crossPaint)
 
-        val targetRadius = outerRadius * 0.24f
-        val isLockedLevel = hypot(pitchDeg.toDouble(), rollDeg.toDouble()) <= 0.8
         if (isLockedLevel) {
             bullseyeFillPaint.color = Color.argb(
                 60,
@@ -131,10 +152,8 @@ class LevelGaugeView @JvmOverloads constructor(
             canvas.drawCircle(cx, cy, targetRadius, bullseyeStrokePaint)
         }
 
-        val maxDeg = 12f
-        val normX = (rollDeg / maxDeg).coerceIn(-1f, 1f)
-        val normY = (-pitchDeg / maxDeg).coerceIn(-1f, 1f)
-        val travel = outerRadius * 0.72f
+        val normX = (-rollDeg / maxScaleDeg).coerceIn(-1f, 1f)
+        val normY = (pitchDeg / maxScaleDeg).coerceIn(-1f, 1f)
         var bx = normX * travel
         var by = normY * travel
         val dist = hypot(bx.toDouble(), by.toDouble()).toFloat()
@@ -145,7 +164,6 @@ class LevelGaugeView @JvmOverloads constructor(
 
         val px = cx + bx
         val py = cy + by
-        val bubbleRadius = outerRadius * 0.155f
         bubbleHaloPaint.color = Color.argb(
             46,
             Color.red(statusColor),

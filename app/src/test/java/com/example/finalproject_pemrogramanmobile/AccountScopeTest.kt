@@ -1,7 +1,9 @@
 package com.example.finalproject_pemrogramanmobile
 
 import com.example.finalproject_pemrogramanmobile.data.local.AccountScopeHelper
+import com.example.finalproject_pemrogramanmobile.data.local.AppPreferences
 import com.example.finalproject_pemrogramanmobile.data.local.PasswordHashHelper
+import com.example.finalproject_pemrogramanmobile.data.model.MaintenanceReminder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -72,5 +74,20 @@ class AccountScopeTest {
         assertNotEquals(keyA, keyB)
         assertNotEquals(keyA, keyGuest)
         assertNotEquals(keyB, keyGuest)
+    }
+
+    @Test
+    fun sortRemindersOrdersUpcomingSoonestFirstThenPastNewestFirst() {
+        val now = 1_000_000L
+        val pastOlder = MaintenanceReminder("1", "Old", "", loggedAtMillis = 100L, scheduledAtMillis = 500_000L)
+        val upcomingLater = MaintenanceReminder("2", "Next Week", "", loggedAtMillis = 200L, scheduledAtMillis = 2_000_000L)
+        val upcomingSoon = MaintenanceReminder("3", "Soon", "", loggedAtMillis = 300L, scheduledAtMillis = 1_100_000L)
+        val pastNewer = MaintenanceReminder("4", "Recent Past", "", loggedAtMillis = 400L, scheduledAtMillis = 900_000L)
+
+        val sorted = AppPreferences.sortReminders(
+            listOf(pastOlder, upcomingLater, upcomingSoon, pastNewer),
+            nowMillis = now
+        )
+        assertEquals(listOf("3", "2", "4", "1"), sorted.map { it.id })
     }
 }

@@ -11,7 +11,7 @@
     <string name="nav_profile">Profil</string>
     <string name="cd_profile">Buka profil dan pengaturan</string>
     <string name="cd_back">Kembali</string>
-    <string name="cd_app_mark">Logo sementara RelyGo</string>
+    <string name="cd_app_mark">Logo RelyGo</string>
     <string name="cd_close">Tutup</string>
     <string name="action_continue">Lanjut</string>
     <string name="action_back">Kembali</string>
@@ -24,7 +24,7 @@
 
     <!-- Onboarding: Language -->
     <string name="lang_title">Pilih bahasa yang nyaman buatmu</string>
-    <string name="lang_subtitle">Default English. Bisa diganti di Profil.</string>
+    <string name="lang_subtitle">Bawaan Bahasa Inggris. Bisa diganti kapan saja di Profil.</string>
     <string name="lang_english_title">English</string>
     <string name="lang_english_desc">Bahasa standar global</string>
     <string name="lang_indonesian_title">Bahasa Indonesia</string>
@@ -79,7 +79,7 @@
     <string name="step_dark_banner_text">Sekitar terlihat gelap (%1$d lux). Mau nyalakan lampu kerja?</string>
     <string name="step_dark_turn_on">Nyalakan Lampu</string>
     <string name="step_dark_turn_off">Matikan Lampu</string>
-    <string name="step_tip_label">Tips kakak</string>
+    <string name="step_tip_label">Tips praktis</string>
     <string name="step_read_aloud">Bacakan</string>
     <string name="step_stop_reading">Hentikan Suara</string>
     <string name="step_stuck_mentor">Bingung? Tanya Mentor</string>
@@ -163,15 +163,15 @@
     <!-- Mentor Tab -->
     <string name="mentor_empty_title">Tanya apa saja tanpa perlu sungkan</string>
     <string name="mentor_empty_body">Ketik, ucapkan, atau kirim foto. Santai saja.</string>
-    <string name="mentor_chip_photo">Putar ke arah mana buat kendurin baut macet?</string>
-    <string name="mentor_chip_laundry">Cara cuci kemeja biar nggak menyusut?</string>
+    <string name="mentor_chip_photo">Putar ke arah mana untuk mengendurkan baut macet?</string>
+    <string name="mentor_chip_laundry">Cara mencuci kemeja agar tidak menyusut?</string>
     <string name="mentor_chip_breaker">MCB rumah jeglek tiba-tiba, cek apa dulu?</string>
     <string name="mentor_input_hint">Tulis pertanyaanmu di sini...</string>
     <string name="mentor_cd_camera">Tambah foto dari kamera atau galeri</string>
     <string name="mentor_cd_voice">Ucapkan pertanyaan</string>
     <string name="mentor_cd_send">Kirim pesan</string>
     <string name="mentor_cd_remove_photo">Hapus foto terlampir</string>
-    <string name="mentor_loading">Mentor lagi mikir sebentar...</string>
+    <string name="mentor_loading">Mentor sedang menyiapkan jawaban...</string>
     <string name="mentor_offline_banner">Kamu sedang offline. Panduan dan Perkakas Saku tetap jalan tanpa internet.</string>
     <string name="mentor_triage_safe">Aman Dikerjakan</string>
     <string name="mentor_triage_caution">Perlu Hati-Hati</string>
@@ -199,7 +199,7 @@
     <string name="nearby_directions">Rute</string>
     <string name="nearby_share_location">Bagikan</string>
     <string name="nearby_location_ready">Lokasi siap</string>
-    <string name="nearby_weather_fmt">%1$.0f C, %2$s</string>
+    <string name="nearby_weather_fmt">%1$.0f°C, %2$s</string>
     <string name="nearby_weather_rain">Hujan</string>
     <string name="nearby_weather_clear">Cerah</string>
     <string name="nearby_share_message">Halo, aku lagi butuh bantuan di lokasi ini: https://maps.google.com/?q=%1$.5f,%2$.5f (Lat %1$.5f, Lon %2$.5f)</string>
@@ -343,7 +343,7 @@
     <string name="reminder_scheduled_fmt">Notifikasi: %1$s</string>
     <string name="reminder_toast_scheduled">Pengingat dijadwalkan pada %1$s</string>
     <string name="reminder_toast_perm_denied">Izin notifikasi ditolak. Pengingat hanya tersimpan di aplikasi.</string>
-    <string name="cd_reminder_test">Kirim tes notifikasi ke HP</string>
+    <string name="cd_reminder_test">Kirim notifikasi uji coba</string>
 
     <string name="profile_photo_sheet_title">Ubah foto profil</string>
     <string name="profile_remove_photo">Hapus foto saat ini</string>
@@ -356,8 +356,8 @@
     <string name="mentor_clear_confirm_btn">Hapus Chat</string>
 
     <!-- Audit Bug Fixes -->
-    <string name="slope_degrees_fmt">%1$.1f derajat</string>
-    <string name="slope_axes_fmt">Maju-mundur: %1$.1f derajat  |  Kiri-kanan: %2$.1f derajat</string>
+    <string name="slope_degrees_fmt">%1$.1f°</string>
+    <string name="slope_axes_fmt">Maju-mundur: %1$.1f°  |  Kiri-kanan: %2$.1f°</string>
     <string name="slope_calibrated_toast">Titik nol dikalibrasi ke permukaan saat ini.</string>
     <string name="slope_reset_toast">Kalibrasi dikembalikan ke posisi standar.</string>
     <string name="wall_calibrated_toast">Nilai dasar dikalibrasi ke pembacaan saat ini.</string>
@@ -400,4 +400,21 @@
     <string name="mentor_camera_denied">Izin kamera dibutuhkan untuk memotret. Kamu masih bisa memilih foto dari Galeri.</string>
     <string name="mentor_photo_unavailable">Foto gagal dibuka. Coba pilih gambar yang lain.</string>
     <string name="nearby_no_maps_app">Belum ada aplikasi peta atau peramban untuk membuka rute.</string>
+
+    <!-- Package 3 Tools, Nearby & Reminders -->
+    <string name="step_torch_active_text">Lampu kerja sedang menyala. Ketuk untuk mematikan kapan saja.</string>
+    <string name="wall_readout_peak_fmt">Total: %1$.1f uT  |  Puncak: +%2$.1f uT</string>
+    <string name="wall_calibrating">Mengukur medan dasar... tahan stabil di udara terbuka.</string>
+    <string name="wall_low_accuracy_hint">Akurasi kompas rendah. Gerakkan HP membentuk angka 8, lalu kalibrasi ulang.</string>
+    <string name="cd_nearby_refresh">Perbarui lokasi dan tempat terdekat</string>
+    <string name="nav_off_route_rerouting">Keluar dari rute. Menghitung ulang...</string>
+    <string name="reminder_edit_title">Ubah Pengingat</string>
+    <string name="reminder_error_empty_title">Isi judul pengingat terlebih dahulu.</string>
+    <string name="reminder_error_past_time">Pilih tanggal dan waktu yang akan datang.</string>
+    <string name="reminder_passed_fmt">Lewat: %1$s</string>
+    <string name="reminder_delete_confirm_title">Hapus pengingat ini?</string>
+    <string name="reminder_delete_confirm_body">Hapus \"%1$s\" dan batalkan notifikasi terjadwalnya?</string>
+    <string name="reminder_toast_updated">Pengingat diperbarui untuk %1$s</string>
+    <string name="reminder_toast_test_sent">Notifikasi uji coba dikirim.</string>
+    <string name="slope_road_calibrated_warn">Titik nol kustom aktif. Reset untuk kemiringan jalan asli.</string>
 </resources>

@@ -11,7 +11,7 @@
     <string name="nav_profile">Profile</string>
     <string name="cd_profile">Open profile and settings</string>
     <string name="cd_back">Go back</string>
-    <string name="cd_app_mark">RelyGo placeholder logo</string>
+    <string name="cd_app_mark">RelyGo logo</string>
     <string name="cd_close">Close</string>
     <string name="action_continue">Continue</string>
     <string name="action_back">Back</string>
@@ -199,7 +199,7 @@
     <string name="nearby_directions">Route</string>
     <string name="nearby_share_location">Share</string>
     <string name="nearby_location_ready">Location ready</string>
-    <string name="nearby_weather_fmt">%1$.0f C, %2$s</string>
+    <string name="nearby_weather_fmt">%1$.0f°C, %2$s</string>
     <string name="nearby_weather_rain">Rainy</string>
     <string name="nearby_weather_clear">Dry</string>
     <string name="nearby_share_message">Hey, I need a hand at this location: https://maps.google.com/?q=%1$.5f,%2$.5f (Lat %1$.5f, Lon %2$.5f)</string>
@@ -356,8 +356,8 @@
     <string name="mentor_clear_confirm_btn">Clear Chat</string>
 
     <!-- Audit Bug Fixes -->
-    <string name="slope_degrees_fmt">%1$.1f deg</string>
-    <string name="slope_axes_fmt">Pitch: %1$.1f deg  |  Roll: %2$.1f deg</string>
+    <string name="slope_degrees_fmt">%1$.1f°</string>
+    <string name="slope_axes_fmt">Pitch: %1$.1f°  |  Roll: %2$.1f°</string>
     <string name="slope_calibrated_toast">Zero point calibrated to current surface.</string>
     <string name="slope_reset_toast">Calibration reset to standard level.</string>
     <string name="wall_calibrated_toast">Baseline calibrated to current reading.</string>
@@ -400,4 +400,21 @@
     <string name="mentor_camera_denied">Camera permission is needed to take a photo. You can still pick an image from Gallery.</string>
     <string name="mentor_photo_unavailable">Could not open that photo. Please try another image.</string>
     <string name="nearby_no_maps_app">No maps or browser app is available to open directions.</string>
+
+    <!-- Package 3 Tools, Nearby & Reminders -->
+    <string name="step_torch_active_text">Work light is on. Tap to turn it off anytime.</string>
+    <string name="wall_readout_peak_fmt">Total: %1$.1f uT  |  Peak: +%2$.1f uT</string>
+    <string name="wall_calibrating">Sampling background field... hold steady in open air.</string>
+    <string name="wall_low_accuracy_hint">Compass accuracy is low. Move phone in a figure-8 motion, then recalibrate.</string>
+    <string name="cd_nearby_refresh">Refresh location and nearby places</string>
+    <string name="nav_off_route_rerouting">Off route detected. Recalculating...</string>
+    <string name="reminder_edit_title">Edit Reminder</string>
+    <string name="reminder_error_empty_title">Enter a reminder title first.</string>
+    <string name="reminder_error_past_time">Pick a future date and time.</string>
+    <string name="reminder_passed_fmt">Passed: %1$s</string>
+    <string name="reminder_delete_confirm_title">Delete this reminder?</string>
+    <string name="reminder_delete_confirm_body">Remove \"%1$s\" and cancel its scheduled alert?</string>
+    <string name="reminder_toast_updated">Reminder updated for %1$s</string>
+    <string name="reminder_toast_test_sent">Test notification sent.</string>
+    <string name="slope_road_calibrated_warn">Custom zero active. Reset for true road slope.</string>
 </resources>

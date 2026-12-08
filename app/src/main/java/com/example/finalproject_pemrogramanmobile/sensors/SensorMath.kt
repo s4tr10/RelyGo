@@ -43,8 +43,8 @@ object SensorMath {
     fun computeTiltDegrees(ax: Float, ay: Float, az: Float): Pair<Float, Float> {
         val norm = sqrt((ax * ax + ay * ay + az * az).toDouble())
         if (norm < 0.01) return Pair(0f, 0f)
-        val pitchRad = atan2(-ax.toDouble(), sqrt((ay * ay + az * az).toDouble()))
-        val rollRad = atan2(ay.toDouble(), az.toDouble())
+        val pitchRad = atan2(-ay.toDouble(), sqrt((ax * ax + az * az).toDouble()))
+        val rollRad = atan2(-ax.toDouble(), az.toDouble())
         return Pair(Math.toDegrees(pitchRad).toFloat(), Math.toDegrees(rollRad).toFloat())
     }
 

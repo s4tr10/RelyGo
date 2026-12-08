@@ -184,6 +184,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
                     android:background="@drawable/bg_badge_rounded"
                     android:backgroundTint="@color/rely_status_danger_bg"
                     android:padding="12dp"

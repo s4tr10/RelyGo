@@ -119,12 +119,23 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
+                    <ImageButton
+                        android:id="@+id/btnRefreshNearby"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="4dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_nearby_refresh"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_refresh"
+                        app:tint="@color/rely_text_primary" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnShareLocation"
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="6dp"
                         android:text="@string/nearby_share_location"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_share" />
@@ -299,7 +310,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_nav_straight"
-                    app:tint="#FFFFFF" />
+                    app:tint="@color/rely_card_on_dark" />
             </FrameLayout>
 
             <LinearLayout
@@ -315,7 +326,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/rely_card_on_dark"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -324,9 +335,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:alpha="0.86"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:textColor="#D6DBE0"
+                    android:textColor="@color/rely_card_on_dark"
                     android:textSize="14sp" />
 
                 <TextView
@@ -334,30 +347,31 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:textColor="#D6DBE0"
+                    android:alpha="0.86"
+                    android:textColor="@color/rely_card_on_dark"
                     android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>
 
             <ImageButton
                 android:id="@+id/btnNavPrevStep"
-                android:layout_width="44dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/cd_nav_prev_step"
-                android:padding="10dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_back"
-                app:tint="#FFFFFF" />
+                app:tint="@color/rely_card_on_dark" />
 
             <ImageButton
                 android:id="@+id/btnNavNextStep"
-                android:layout_width="44dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/cd_nav_next_step"
-                android:padding="10dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="#FFFFFF" />
+                app:tint="@color/rely_card_on_dark" />
         </LinearLayout>
 
         <LinearLayout
@@ -656,19 +670,11 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnNavEnd"
-                        style="@style/Widget.Material3.Button"
+                        style="@style/Widget.RelyGo.Button.Destructive"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:elevation="0dp"
-                        android:minHeight="50dp"
-                        android:stateListAnimator="@null"
-                        android:text="@string/nav_end_route"
-                        android:textAllCaps="false"
-                        android:textColor="@color/rely_status_danger"
-                        android:textStyle="bold"
-                        app:backgroundTint="@color/rely_status_danger_bg"
-                        app:cornerRadius="26dp" />
+                        android:text="@string/nav_end_route" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

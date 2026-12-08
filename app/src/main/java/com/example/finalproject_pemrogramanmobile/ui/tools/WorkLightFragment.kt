@@ -58,6 +58,7 @@ class WorkLightFragment : Fragment() {
             }
         }
 
+        binding.tvLuxValue.text = getString(R.string.light_lux_fmt, 0)
         if (!engine.isLightSensorSupported()) {
             binding.tvLightStatus.setText(R.string.tool_sensor_unavailable)
         }
@@ -73,8 +74,15 @@ class WorkLightFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         renderTorchButton()
-        if (engine.isLightSensorSupported()) {
-            engine.start { lux, status ->
+        if (engine.isTorchSupported() || engine.isLightSensorSupported()) {
+            engine.start(
+                listenToLight = engine.isLightSensorSupported(),
+                onTorchChanged = {
+                    if (isAdded && _binding != null) {
+                        renderTorchButton()
+                    }
+                }
+            ) { lux, status ->
                 if (!isAdded || _binding == null) return@start
                 val ctx = requireContext()
                 binding.tvLuxValue.text = getString(R.string.light_lux_fmt, lux.toInt())
@@ -115,7 +123,6 @@ class WorkLightFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         engine.stop()
-        engine.setTorch(false)
     }
 
     private fun renderTorchButton() {

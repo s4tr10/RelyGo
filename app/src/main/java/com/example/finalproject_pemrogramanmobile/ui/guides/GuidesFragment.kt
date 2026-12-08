@@ -88,8 +88,8 @@ class GuidesFragment : Fragment() {
             updateBalanceDisplay(animate = false)
         }
 
-        binding.tvThemesSoonChip.attachApplePress(scaleDown = 0.95f)
-        binding.tvThemesSoonChip.setOnClickListener {
+        binding.btnPointsInfoChip.attachApplePress(scaleDown = 0.95f)
+        binding.btnPointsInfoChip.setOnClickListener {
             showPointsInfoSheet(totalPoints)
         }
 

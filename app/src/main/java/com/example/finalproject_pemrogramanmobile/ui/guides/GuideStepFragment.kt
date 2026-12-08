@@ -1,7 +1,6 @@
 package com.example.finalproject_pemrogramanmobile.ui.guides
 
 import android.app.Dialog
-import android.graphics.Bitmap
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -50,6 +49,8 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
 
     private var waveEngine: WaveControlEngine? = null
     private var lightEngine: WorkLightEngine? = null
+    private var lastLux = 0
+    private var lastLightStatus = LightStatus.BRIGHT
 
     private val appleEase = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
@@ -138,9 +139,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
             if (!engine.toggleTorch()) {
                 Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
             }
-            binding.btnBannerLight.setText(
-                if (engine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
-            )
+            renderLightBanner()
         }
 
         binding.cardStuckMentor.setOnClickListener {
@@ -219,18 +218,41 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         }
 
         val lEngine = lightEngine
-        if (act.prefs.autoDarkLightBanner && lEngine != null && lEngine.isLightSensorSupported()) {
-            lEngine.start { lux, status ->
+        if (lEngine != null && lEngine.isTorchSupported()) {
+            val listenLight = act.prefs.autoDarkLightBanner && lEngine.isLightSensorSupported()
+            renderLightBanner()
+            lEngine.start(
+                listenToLight = listenLight,
+                onTorchChanged = {
+                    if (isAdded && _binding != null) {
+                        renderLightBanner()
+                    }
+                }
+            ) { lux, status ->
                 if (!isAdded || _binding == null) return@start
-                val show = (status == LightStatus.DARK || lEngine.isTorchOn) && lEngine.isTorchSupported()
-                binding.cardDarkBanner.visibility = if (show) View.VISIBLE else View.GONE
-                binding.tvDarkBanner.text = getString(R.string.step_dark_banner_text, lux.toInt())
-                binding.btnBannerLight.setText(
-                    if (lEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
-                )
+                lastLux = lux.toInt()
+                lastLightStatus = status
+                renderLightBanner()
             }
         } else {
             binding.cardDarkBanner.visibility = View.GONE
+        }
+    }
+
+    private fun renderLightBanner() {
+        val act = activity as? MainActivity ?: return
+        val lEngine = lightEngine ?: return
+        if (_binding == null || !lEngine.isTorchSupported()) return
+        val autoDark = act.prefs.autoDarkLightBanner && lastLightStatus == LightStatus.DARK
+        val show = lEngine.isTorchOn || autoDark
+        binding.cardDarkBanner.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) return
+        if (lEngine.isTorchOn) {
+            binding.tvDarkBanner.setText(R.string.step_torch_active_text)
+            binding.btnBannerLight.setText(R.string.step_dark_turn_off)
+        } else {
+            binding.tvDarkBanner.text = getString(R.string.step_dark_banner_text, lastLux)
+            binding.btnBannerLight.setText(R.string.step_dark_turn_on)
         }
     }
 
@@ -238,7 +260,6 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         super.onPause()
         waveEngine?.stop()
         lightEngine?.stop()
-        lightEngine?.setTorch(false)
         stopSpeaking()
     }
 
@@ -315,19 +336,9 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
 
         val visualId = StepVisualRegistry.resolve(g.id, step.stepNumber)
         currentVisualId = visualId
-        val editorialRes = StepIllustrationRegistry.drawableResForOrNull(visualId)
-        if (editorialRes != null) {
-            binding.boxStepVisual.setBackgroundResource(R.drawable.bg_illustration_frame)
-            binding.ivStepIllustration.setImageResource(editorialRes)
-            binding.ivStepIllustration.visibility = View.VISIBLE
-            binding.stepDiagramView.visibility = View.GONE
-        } else {
-            binding.boxStepVisual.setBackgroundResource(R.drawable.bg_input_box)
-            binding.ivStepIllustration.setImageDrawable(null)
-            binding.ivStepIllustration.visibility = View.GONE
-            binding.stepDiagramView.setVisual(visualId)
-            binding.stepDiagramView.visibility = View.VISIBLE
-        }
+        val editorialRes = StepIllustrationRegistry.drawableResFor(visualId)
+        binding.boxStepVisual.setBackgroundResource(R.drawable.bg_illustration_frame)
+        binding.ivStepIllustration.setImageResource(editorialRes)
         binding.boxStepVisual.contentDescription = getString(R.string.cd_step_visual_zoom, step.title(lang))
 
         binding.tvStepTitle.text = step.title(lang)
@@ -401,15 +412,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         dialogBinding.tvZoomTitle.text = stepTitle
         dialogBinding.ivZoomPhoto.contentDescription = stepTitle
 
-        var snapshotBitmap: Bitmap? = null
-        val editorialRes = StepIllustrationRegistry.drawableResForOrNull(visualId)
-        if (editorialRes != null) {
-            dialogBinding.ivZoomPhoto.setImageResource(editorialRes)
-        } else {
-            binding.stepDiagramView.setVisual(visualId)
-            snapshotBitmap = binding.stepDiagramView.renderSnapshotBitmap(1280, 720)
-            dialogBinding.ivZoomPhoto.setImageBitmap(snapshotBitmap)
-        }
+        dialogBinding.ivZoomPhoto.setImageResource(StepIllustrationRegistry.drawableResFor(visualId))
 
         dialogBinding.ivZoomPhoto.onZoomChanged = { isZoomed ->
             dialogBinding.btnZoomReset.visibility = if (isZoomed) View.VISIBLE else View.GONE
@@ -422,10 +425,6 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         }
         dialog.setOnDismissListener {
             dialogBinding.ivZoomPhoto.setImageDrawable(null)
-            snapshotBitmap?.let { bmp ->
-                if (!bmp.isRecycled) bmp.recycle()
-            }
-            snapshotBitmap = null
             if (zoomDialog === dialog) {
                 zoomDialog = null
             }

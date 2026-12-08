@@ -14,7 +14,7 @@
         <item name="colorOnSurface">@color/rely_text_primary</item>
         <item name="colorSurfaceVariant">@color/rely_bg_surface_muted</item>
         <item name="colorOnSurfaceVariant">@color/rely_text_secondary</item>
-        <item name="colorOutline">@color/rely_stroke_subtle</item>
+        <item name="colorOutline">@color/rely_stroke_input</item>
         <item name="colorError">@color/rely_status_danger</item>
         <item name="android:statusBarColor">@color/rely_bg_canvas</item>
         <item name="android:navigationBarColor">@color/rely_bg_surface</item>

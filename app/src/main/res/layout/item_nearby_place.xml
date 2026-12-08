@@ -57,7 +57,7 @@
             android:id="@+id/btnDirections"
             style="@style/Widget.Material3.Button"
             android:layout_width="wrap_content"
-            android:layout_height="46dp"
+            android:layout_height="48dp"
             android:elevation="0dp"
             android:stateListAnimator="@null"
             android:text="@string/nearby_directions"
@@ -65,7 +65,7 @@
             android:textColor="@color/rely_on_brand_primary"
             android:textStyle="bold"
             app:backgroundTint="@color/rely_brand_primary"
-            app:cornerRadius="23dp"
+            app:cornerRadius="24dp"
             app:icon="@drawable/ic_directions"
             app:iconTint="@color/rely_on_brand_primary" />
     </LinearLayout>

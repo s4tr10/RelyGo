@@ -9,8 +9,10 @@ import android.hardware.SensorManager
 class SlopeLevelEngine(context: Context) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val rotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    private val gravitySensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)
+    private val gameRotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
     private val accelSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val rotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
     private var onReading: ((pitchDeg: Float, rollDeg: Float, totalSlopeDeg: Float) -> Unit)? = null
     private var rawPitch = 0f
@@ -20,22 +22,29 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
     private var filteredPitch = 0f
     private var filteredRoll = 0f
     private var hasInitial = false
+    private var hasRawSample = false
 
-    val isCalibrated: Boolean
-        get() = zeroPitch != 0f || zeroRoll != 0f
+    var isCalibrated: Boolean = false
+        private set
 
     private val rotationMatrix = FloatArray(9)
-    private val orientationAngles = FloatArray(3)
 
-    fun isSupported(): Boolean = rotationSensor != null || accelSensor != null
+    fun isSupported(): Boolean {
+        return gravitySensor != null ||
+            gameRotationSensor != null ||
+            accelSensor != null ||
+            rotationSensor != null
+    }
 
     fun start(listener: (pitchDeg: Float, rollDeg: Float, totalSlopeDeg: Float) -> Unit) {
         onReading = listener
         hasInitial = false
-        if (rotationSensor != null) {
-            sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_UI)
-        } else if (accelSensor != null) {
-            sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI)
+        val chosen = gravitySensor
+            ?: gameRotationSensor
+            ?: accelSensor
+            ?: rotationSensor
+        if (chosen != null) {
+            sensorManager.registerListener(this, chosen, SensorManager.SENSOR_DELAY_UI)
         }
     }
 
@@ -44,40 +53,48 @@ class SlopeLevelEngine(context: Context) : SensorEventListener {
         onReading = null
     }
 
-    fun calibrateZero() {
+    fun calibrateZero(): Boolean {
+        if (!hasRawSample) return false
         zeroPitch = rawPitch
         zeroRoll = rawRoll
+        isCalibrated = true
         hasInitial = false
         emitFiltered()
+        return true
     }
 
     fun resetCalibration() {
         zeroPitch = 0f
         zeroRoll = 0f
+        isCalibrated = false
         hasInitial = false
         emitFiltered()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
-            Sensor.TYPE_ROTATION_VECTOR -> {
-                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                SensorManager.getOrientation(rotationMatrix, orientationAngles)
-                rawPitch = Math.toDegrees(orientationAngles[1].toDouble()).toFloat()
-                rawRoll = Math.toDegrees(orientationAngles[2].toDouble()).toFloat()
+            Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER -> {
+                val (p, r) = SensorMath.computeTiltDegrees(
+                    event.values[0],
+                    event.values[1],
+                    event.values[2]
+                )
+                rawPitch = p
+                rawRoll = r
+                hasRawSample = true
                 emitFiltered()
             }
-            Sensor.TYPE_ACCELEROMETER -> {
-                if (rotationSensor == null) {
-                    val (p, r) = SensorMath.computeTiltDegrees(
-                        event.values[0],
-                        event.values[1],
-                        event.values[2]
-                    )
-                    rawPitch = p
-                    rawRoll = r
-                    emitFiltered()
-                }
+            Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_ROTATION_VECTOR -> {
+                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                val (p, r) = SensorMath.computeTiltDegrees(
+                    rotationMatrix[6],
+                    rotationMatrix[7],
+                    rotationMatrix[8]
+                )
+                rawPitch = p
+                rawRoll = r
+                hasRawSample = true
+                emitFiltered()
             }
         }
     }

@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -20,13 +21,14 @@ enum class WaveAction {
 }
 
 /**
- * Pure-Kotlin dual-sensor wave detector combining proximity distance and ambient light shadow.
- * Supports ultrasonic/virtual proximity sensors as well as devices that report shadows more reliably.
+ * Pure-Kotlin wave detector prioritizing hardware proximity sensors, with a hardened
+ * ambient-light shadow fallback for devices that lack a physical proximity sensor.
  */
 class WaveGestureDetector(
-    private val minWaveMs: Long = 15L,
+    private val minWaveMs: Long = 45L,
     private val holdMs: Long = 1100L,
-    private val cooldownMs: Long = 650L
+    private val cooldownMs: Long = 650L,
+    private val lightShadowEnabled: Boolean = true
 ) {
     private var proxNear = false
     private var lightNear = false
@@ -61,6 +63,7 @@ class WaveGestureDetector(
     }
 
     fun onLightSample(lux: Float, nowMs: Long): WaveAction {
+        if (!lightShadowEnabled) return WaveAction.NONE
         val cleanLux = lux.coerceAtLeast(0f)
         if (!baselineInitialized) {
             baselineInitialized = true
@@ -69,7 +72,10 @@ class WaveGestureDetector(
         }
 
         if (!lightNear) {
-            if (baselineLux >= 10f && cleanLux <= baselineLux * 0.52f && (baselineLux - cleanLux) >= 6f) {
+            if (baselineLux >= 15f &&
+                cleanLux <= baselineLux * 0.45f &&
+                (baselineLux - cleanLux) >= 12f
+            ) {
                 lightNear = true
                 lightNearStartMs = nowMs
                 return updateCombinedState(nowMs)
@@ -86,9 +92,12 @@ class WaveGestureDetector(
                 return updateCombinedState(nowMs)
             }
             if (nowMs - lightNearStartMs > 6000L) {
+                // Room ambient lighting likely darkened permanently; reset baseline without firing a wave.
                 lightNear = false
                 baselineLux = cleanLux
-                return updateCombinedState(nowMs)
+                combinedNear = proxNear
+                holdAlreadyFired = true
+                return WaveAction.NONE
             }
             return WaveAction.NONE
         }
@@ -147,7 +156,7 @@ class WaveControlEngine(context: Context) : SensorEventListener {
     private val lightSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val detector = WaveGestureDetector()
+    private val detector = WaveGestureDetector(lightShadowEnabled = (proximitySensor == null))
 
     private var onWaveNext: (() -> Unit)? = null
     private var onHoldRepeat: (() -> Unit)? = null
@@ -155,7 +164,7 @@ class WaveControlEngine(context: Context) : SensorEventListener {
     private var wasNearUi = false
 
     private val holdRunnable = Runnable {
-        val action = detector.checkHoldElapsed(System.currentTimeMillis())
+        val action = detector.checkHoldElapsed(SystemClock.elapsedRealtime())
         if (action == WaveAction.REPEAT) {
             vibratePulse(65L)
             onHoldRepeat?.invoke()
@@ -165,6 +174,7 @@ class WaveControlEngine(context: Context) : SensorEventListener {
     fun isSupported(): Boolean = proximitySensor != null || lightSensor != null
     fun hasProximitySensor(): Boolean = proximitySensor != null
     fun hasLightSensor(): Boolean = lightSensor != null
+    fun usesLightFallbackOnly(): Boolean = proximitySensor == null && lightSensor != null
 
     fun start(
         onNext: () -> Unit,
@@ -178,11 +188,13 @@ class WaveControlEngine(context: Context) : SensorEventListener {
         wasNearUi = false
         mainHandler.removeCallbacks(holdRunnable)
 
-        proximitySensor?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_FASTEST)
-        }
-        lightSensor?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+        val prox = proximitySensor
+        if (prox != null) {
+            sensorManager.registerListener(this, prox, SensorManager.SENSOR_DELAY_FASTEST)
+        } else {
+            lightSensor?.let {
+                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+            }
         }
     }
 
@@ -197,7 +209,7 @@ class WaveControlEngine(context: Context) : SensorEventListener {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         val action = when (event.sensor.type) {
             Sensor.TYPE_PROXIMITY -> detector.onProximitySample(
                 distance = event.values[0],

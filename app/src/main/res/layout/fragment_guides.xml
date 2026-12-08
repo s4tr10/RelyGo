@@ -120,21 +120,30 @@
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvThemesSoonChip"
+                    <FrameLayout
+                        android:id="@+id/btnPointsInfoChip"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_icon_well"
+                        android:layout_height="48dp"
                         android:clickable="true"
+                        android:contentDescription="@string/points_sheet_title"
                         android:focusable="true"
-                        android:paddingStart="10dp"
-                        android:paddingTop="5dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="5dp"
-                        android:text="@string/points_themes_soon_chip"
-                        android:textColor="@color/rely_text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:minWidth="48dp">
+
+                        <TextView
+                            android:id="@+id/tvThemesSoonChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_icon_well"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="@string/points_themes_soon_chip"
+                            android:textColor="@color/rely_text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
                 </LinearLayout>
 
                 <LinearLayout
@@ -234,7 +243,7 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvFeaturedGuides"
             android:layout_width="match_parent"
-            android:layout_height="164dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:clipToPadding="false"
             android:paddingStart="20dp"

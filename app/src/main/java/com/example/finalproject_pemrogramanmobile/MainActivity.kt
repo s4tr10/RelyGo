@@ -22,6 +22,7 @@ import com.example.finalproject_pemrogramanmobile.data.model.SensorToolType
 import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
 import com.example.finalproject_pemrogramanmobile.databinding.ActivityMainBinding
 import com.example.finalproject_pemrogramanmobile.notifications.ReminderNotificationHelper
+import com.example.finalproject_pemrogramanmobile.sensors.WorkLightEngine
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
 import com.example.finalproject_pemrogramanmobile.ui.guides.AllGuidesFragment
 import com.example.finalproject_pemrogramanmobile.ui.guides.GuideCompleteFragment
@@ -561,5 +562,12 @@ class MainActivity : AppCompatActivity() {
         }
         binding.bottomNav.alpha = 1f
         binding.bottomNav.visibility = if (showBottomNav && !imeVisibleNow) View.VISIBLE else View.GONE
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            WorkLightEngine.turnOffTorchIfActive(this)
+        }
     }
 }
