@@ -394,4 +394,10 @@
     <string name="step_zoom_hint">Pinch or double-tap to zoom</string>
     <string name="step_zoom_reset">Reset view</string>
     <string name="cd_step_visual_zoom">Step illustration: %1$s. Tap to zoom.</string>
+
+    <!-- Package 1 Stability & Safety -->
+    <string name="auth_error_invalid_username">Username must be 3 to 32 characters using letters, numbers, dots, underscores, or hyphens.</string>
+    <string name="mentor_camera_denied">Camera permission is needed to take a photo. You can still pick an image from Gallery.</string>
+    <string name="mentor_photo_unavailable">Could not open that photo. Please try another image.</string>
+    <string name="nearby_no_maps_app">No maps or browser app is available to open directions.</string>
 </resources>

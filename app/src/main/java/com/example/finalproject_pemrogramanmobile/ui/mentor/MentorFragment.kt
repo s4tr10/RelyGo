@@ -2,10 +2,10 @@ package com.example.finalproject_pemrogramanmobile.ui.mentor
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
+import com.example.finalproject_pemrogramanmobile.data.local.AppPreferences
 import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.data.model.ChatMessage
 import com.example.finalproject_pemrogramanmobile.data.model.PointActionType
@@ -31,6 +32,7 @@ import com.example.finalproject_pemrogramanmobile.databinding.SheetPhotoPickerBi
 import com.example.finalproject_pemrogramanmobile.network.GeminiMentorClient
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.animateStaggerEntrance
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion.attachApplePress
+import com.example.finalproject_pemrogramanmobile.ui.common.ImageDecodeHelper
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.io.File
 import java.io.FileOutputStream
@@ -45,26 +47,32 @@ class MentorFragment : Fragment() {
     private lateinit var adapter: ChatAdapter
     private var pendingPhotoPath: String? = null
     private var cameraTempFile: File? = null
+    private var activeDialog: BottomSheetDialog? = null
     private var isSending = false
     private var hasStepPrefill = false
+    private var chatGeneration = 0
 
     fun isOpenedFromGuideStep(): Boolean = arguments?.getBoolean(ARG_FROM_STEP, false) == true
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) launchCamera()
+        if (granted) {
+            launchCamera()
+        } else if (isAdded) {
+            Toast.makeText(requireContext(), R.string.mentor_camera_denied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private val takePictureLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
-        if (success) {
-            cameraTempFile?.let { file ->
-                if (file.exists() && file.length() > 0) {
-                    setPendingPhoto(file.absolutePath)
-                }
-            }
+        val file = cameraTempFile
+        cameraTempFile = null
+        if (success && file != null && file.exists() && file.length() > 0) {
+            setPendingPhoto(file.absolutePath)
+        } else if (!success && file != null && file.exists()) {
+            file.delete()
         }
     }
 
@@ -72,9 +80,7 @@ class MentorFragment : Fragment() {
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            copyUriToCache(uri)?.let { path ->
-                setPendingPhoto(path)
-            }
+            copyUriToFilesAsync(uri)
         }
     }
 
@@ -90,6 +96,16 @@ class MentorFragment : Fragment() {
                 binding.etMentorMessage.setText(spoken)
                 binding.etMentorMessage.setSelection(spoken.length)
             }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            pendingPhotoPath = savedInstanceState.getString(KEY_PENDING_PHOTO)
+            val savedCam = savedInstanceState.getString(KEY_CAMERA_TEMP_PATH)
+            cameraTempFile = savedCam?.let { File(it) }
+            hasStepPrefill = savedInstanceState.getBoolean(KEY_HAS_PREFILL, false)
         }
     }
 
@@ -146,7 +162,7 @@ class MentorFragment : Fragment() {
         binding.btnVoiceInput.attachApplePress(scaleDown = 0.92f)
         binding.btnSendMentor.attachApplePress(scaleDown = 0.92f)
         binding.btnAddPhoto.setOnClickListener { showPhotoSourcePicker() }
-        binding.btnRemovePhoto.setOnClickListener { clearPendingPhoto() }
+        binding.btnRemovePhoto.setOnClickListener { clearPendingPhoto(deleteFile = true) }
         binding.btnVoiceInput.setOnClickListener { launchSpeechInput() }
         binding.btnSendMentor.setOnClickListener {
             val typed = binding.etMentorMessage.text?.toString().orEmpty().trim()
@@ -165,6 +181,10 @@ class MentorFragment : Fragment() {
             binding.etMentorMessage.setSelection(initialPrompt.length)
         }
 
+        pendingPhotoPath?.let { restored ->
+            setPendingPhoto(restored, notifyOnFail = false)
+        }
+
         renderMessages()
         updateNoticeBanner()
         if (messages.isEmpty()) {
@@ -176,6 +196,13 @@ class MentorFragment : Fragment() {
                 binding.btnStarter3
             )
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_PENDING_PHOTO, pendingPhotoPath)
+        outState.putString(KEY_CAMERA_TEMP_PATH, cameraTempFile?.absolutePath)
+        outState.putBoolean(KEY_HAS_PREFILL, hasStepPrefill)
     }
 
     override fun onResume() {
@@ -208,6 +235,7 @@ class MentorFragment : Fragment() {
     }
 
     private fun showClearChatConfirmSheet(act: MainActivity) {
+        activeDialog?.dismiss()
         val dialog = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_RelyGo_BottomSheet)
         val sheetBinding = SheetConfirmClearChatBinding.inflate(layoutInflater)
 
@@ -219,14 +247,26 @@ class MentorFragment : Fragment() {
         sheetBinding.btnSheetClearConfirm.attachApplePress(scaleDown = 0.98f)
         sheetBinding.btnSheetClearConfirm.setOnClickListener {
             dialog.dismiss()
+            chatGeneration++
+            isSending = false
+            binding.boxMentorLoading.visibility = View.GONE
+            binding.btnSendMentor.isEnabled = true
+
+            val oldPaths = messages.mapNotNull { it.imagePath }
             messages.clear()
             act.prefs.saveChatHistory(emptyList())
+            oldPaths.forEach { path -> deletePhotoIfManaged(path) }
+
             hasStepPrefill = false
             renderMessages()
             syncTopBarClearAction()
         }
 
+        dialog.setOnDismissListener {
+            if (activeDialog === dialog) activeDialog = null
+        }
         dialog.setContentView(sheetBinding.root)
+        activeDialog = dialog
         dialog.show()
     }
 
@@ -241,6 +281,7 @@ class MentorFragment : Fragment() {
     }
 
     private fun showPhotoSourcePicker() {
+        activeDialog?.dismiss()
         val dialog = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_RelyGo_BottomSheet)
         val sheetBinding = SheetPhotoPickerBinding.inflate(layoutInflater)
 
@@ -259,7 +300,11 @@ class MentorFragment : Fragment() {
         sheetBinding.rowPickGallery.attachApplePress(scaleDown = 0.98f)
         sheetBinding.rowPickGallery.setOnClickListener {
             dialog.dismiss()
-            pickGalleryLauncher.launch("image/*")
+            try {
+                pickGalleryLauncher.launch("image/*")
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(requireContext(), R.string.mentor_photo_unavailable, Toast.LENGTH_SHORT).show()
+            }
         }
 
         sheetBinding.btnSheetPhotoCancel.attachApplePress(scaleDown = 0.98f)
@@ -267,12 +312,30 @@ class MentorFragment : Fragment() {
             dialog.dismiss()
         }
 
+        dialog.setOnDismissListener {
+            if (activeDialog === dialog) activeDialog = null
+        }
         dialog.setContentView(sheetBinding.root)
+        activeDialog = dialog
         dialog.show()
     }
 
+    private fun photoStorageDir(ctx: Context): File {
+        return File(ctx.filesDir, "mentor_photos").apply { mkdirs() }
+    }
+
+    private fun deletePhotoIfManaged(path: String?) {
+        if (path.isNullOrBlank()) return
+        val ctx = context ?: return
+        val managedDir = File(ctx.filesDir, "mentor_photos").absolutePath
+        val file = File(path)
+        if (file.absolutePath.startsWith(managedDir) && file.exists()) {
+            file.delete()
+        }
+    }
+
     private fun launchCamera() {
-        val dir = File(requireContext().cacheDir, "mentor_photos").apply { mkdirs() }
+        val dir = photoStorageDir(requireContext())
         val file = File(dir, "photo_${System.currentTimeMillis()}.jpg")
         cameraTempFile = file
         val uri = FileProvider.getUriForFile(
@@ -280,35 +343,69 @@ class MentorFragment : Fragment() {
             "${requireContext().packageName}.fileprovider",
             file
         )
-        takePictureLauncher.launch(uri)
+        try {
+            takePictureLauncher.launch(uri)
+        } catch (_: ActivityNotFoundException) {
+            if (file.exists()) file.delete()
+            cameraTempFile = null
+            Toast.makeText(requireContext(), R.string.mentor_photo_unavailable, Toast.LENGTH_SHORT).show()
+        }
     }
 
-    private fun copyUriToCache(uri: Uri): String? {
-        return try {
-            val dir = File(requireContext().cacheDir, "mentor_photos").apply { mkdirs() }
-            val dest = File(dir, "gallery_${System.currentTimeMillis()}.jpg")
-            requireContext().contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(dest).use { output ->
-                    input.copyTo(output)
+    private fun copyUriToFilesAsync(uri: Uri) {
+        val appCtx = requireContext().applicationContext
+        Thread {
+            val copiedPath = try {
+                val dir = photoStorageDir(appCtx)
+                val dest = File(dir, "gallery_${System.currentTimeMillis()}.jpg")
+                var bytesCopied = 0L
+                appCtx.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(dest).use { output ->
+                        bytesCopied = input.copyTo(output)
+                    }
+                }
+                if (bytesCopied > 0L && dest.exists()) {
+                    dest.absolutePath
+                } else {
+                    if (dest.exists()) dest.delete()
+                    null
+                }
+            } catch (_: Exception) {
+                null
+            }
+
+            activity?.runOnUiThread {
+                if (!isAdded || _binding == null) return@runOnUiThread
+                if (copiedPath != null) {
+                    setPendingPhoto(copiedPath)
+                } else {
+                    Toast.makeText(requireContext(), R.string.mentor_photo_unavailable, Toast.LENGTH_SHORT).show()
                 }
             }
-            dest.absolutePath
-        } catch (_: Exception) {
-            null
-        }
+        }.start()
     }
 
-    private fun setPendingPhoto(path: String) {
-        pendingPhotoPath = path
-        val bmp = BitmapFactory.decodeFile(path)
+    private fun setPendingPhoto(path: String, notifyOnFail: Boolean = true) {
+        val bmp = ImageDecodeHelper.decodeSampledBitmap(path, 512)
         if (bmp != null) {
+            pendingPhotoPath?.let { old -> if (old != path) deletePhotoIfManaged(old) }
+            pendingPhotoPath = path
             binding.ivPendingPhoto.setImageBitmap(bmp)
             binding.boxPhotoPreview.visibility = View.VISIBLE
+        } else {
+            clearPendingPhoto(deleteFile = true)
+            if (notifyOnFail && isAdded) {
+                Toast.makeText(requireContext(), R.string.mentor_photo_unavailable, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
-    private fun clearPendingPhoto() {
+    private fun clearPendingPhoto(deleteFile: Boolean = false) {
+        val old = pendingPhotoPath
         pendingPhotoPath = null
+        if (deleteFile) {
+            deletePhotoIfManaged(old)
+        }
         binding.ivPendingPhoto.setImageDrawable(null)
         binding.boxPhotoPreview.visibility = View.GONE
     }
@@ -330,8 +427,9 @@ class MentorFragment : Fragment() {
     private fun sendPrompt(promptText: String) {
         if (isSending) return
         val act = activity as? MainActivity ?: return
+        val appCtx = act.applicationContext
         val photo = pendingPhotoPath
-        clearPendingPhoto()
+        clearPendingPhoto(deleteFile = false)
         hasStepPrefill = false
 
         val userMsg = ChatMessage(
@@ -345,6 +443,7 @@ class MentorFragment : Fragment() {
         renderMessages()
         syncTopBarClearAction()
 
+        val reqGen = chatGeneration
         isSending = true
         binding.boxMentorLoading.visibility = View.VISIBLE
         binding.btnSendMentor.isEnabled = false
@@ -361,25 +460,41 @@ class MentorFragment : Fragment() {
                 imagePath = photo,
                 history = priorHistory
             )
+            val mentorMsg = ChatMessage(
+                id = UUID.randomUUID().toString(),
+                isUser = false,
+                text = reply.text,
+                triage = reply.triage
+            )
+
+            // Always persist if not cleared, even if the user switched tabs or rotated while waiting.
+            val bgPrefs = AppPreferences(appCtx)
+            if (reqGen == chatGeneration) {
+                synchronized(GeminiMentorClient) {
+                    val existing = bgPrefs.getChatHistory()
+                    if (existing.none { it.id == mentorMsg.id }) {
+                        bgPrefs.saveChatHistory(existing + mentorMsg)
+                    }
+                    if (!reply.isOfflineOrMissingKey) {
+                        bgPrefs.awardPoints(
+                            type = PointActionType.MENTOR_ASKED,
+                            dedupKey = "mentor_ask",
+                            label = appCtx.getString(R.string.points_reason_mentor)
+                        )
+                    }
+                }
+            }
+
             activity?.runOnUiThread {
-                if (!isAdded || _binding == null) return@runOnUiThread
+                if (reqGen != chatGeneration) return@runOnUiThread
                 isSending = false
+                if (!isAdded || _binding == null) return@runOnUiThread
                 binding.boxMentorLoading.visibility = View.GONE
                 binding.btnSendMentor.isEnabled = true
 
-                val mentorMsg = ChatMessage(
-                    id = UUID.randomUUID().toString(),
-                    isUser = false,
-                    text = reply.text,
-                    triage = reply.triage
-                )
-                messages.add(mentorMsg)
-                act.prefs.saveChatHistory(messages)
-                act.prefs.awardPoints(
-                    type = PointActionType.MENTOR_ASKED,
-                    dedupKey = "mentor_ask",
-                    label = getString(R.string.points_reason_mentor)
-                )
+                if (messages.none { it.id == mentorMsg.id }) {
+                    messages.add(mentorMsg)
+                }
                 renderMessages()
                 updateNoticeBanner()
                 syncTopBarClearAction()
@@ -420,6 +535,8 @@ class MentorFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        activeDialog?.dismiss()
+        activeDialog = null
         super.onDestroyView()
         _binding = null
     }
@@ -427,6 +544,9 @@ class MentorFragment : Fragment() {
     companion object {
         private const val ARG_CONTEXT_PROMPT = "context_prompt"
         private const val ARG_FROM_STEP = "from_step"
+        private const val KEY_PENDING_PHOTO = "pending_photo"
+        private const val KEY_CAMERA_TEMP_PATH = "camera_temp_path"
+        private const val KEY_HAS_PREFILL = "has_prefill"
         fun newInstance(contextPrompt: String?, fromGuideStep: Boolean = false): MentorFragment {
             return MentorFragment().apply {
                 arguments = Bundle().apply {

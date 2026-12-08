@@ -3,6 +3,7 @@ package com.example.finalproject_pemrogramanmobile.ui.nearby
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +23,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -259,6 +261,7 @@ class NearbyFragment : Fragment(), LocationListener {
 
     override fun onResume() {
         super.onResume()
+        binding.webNearbyMap.onResume()
         if (hasLocationPermission()) {
             val minTime = if (isNavigationMode) 2000L else 5000L
             val minDist = if (isNavigationMode) 5f else 15f
@@ -268,22 +271,26 @@ class NearbyFragment : Fragment(), LocationListener {
 
     override fun onPause() {
         super.onPause()
+        binding.webNearbyMap.onPause()
         try {
             locationManager?.removeUpdates(this)
         } catch (_: Exception) {
         }
     }
 
-    private fun hasLocationPermission(): Boolean {
-        val fine = ContextCompat.checkSelfPermission(
+    private fun hasFineLocationPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
             requireContext(),
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun hasLocationPermission(): Boolean {
         val coarse = ContextCompat.checkSelfPermission(
             requireContext(),
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        return fine || coarse
+        return hasFineLocationPermission() || coarse
     }
 
     private fun requestLocationPermissions() {
@@ -324,15 +331,23 @@ class NearbyFragment : Fragment(), LocationListener {
     private fun requestGpsUpdates(minTimeMs: Long, minDistMeters: Float) {
         if (!hasLocationPermission()) return
         val lm = locationManager ?: return
-        try {
-            lm.removeUpdates(this)
-            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, minTimeMs, minDistMeters, this)
+        runCatching { lm.removeUpdates(this) }
+        if (hasFineLocationPermission()) {
+            runCatching {
+                if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, minTimeMs, minDistMeters, this)
+                }
             }
+        }
+        runCatching {
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, minTimeMs, minDistMeters, this)
             }
-        } catch (_: Exception) {
+        }
+        runCatching {
+            if (lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, minTimeMs, minDistMeters, this)
+            }
         }
     }
 
@@ -933,52 +948,61 @@ class NearbyFragment : Fragment(), LocationListener {
         binding.tvNearbyStateMsg.text = msg
     }
 
-    private fun openMapsSearchFallback() {
-        val query = when (selectedCategory) {
-            NearbyCategory.AUTO_REPAIR -> "auto repair"
-            NearbyCategory.HARDWARE_STORE -> "hardware store"
-            NearbyCategory.GAS_STATION -> "gas station"
-        }
-        val lat = currentLat ?: 0.0
-        val lon = currentLon ?: 0.0
-        val uri = Uri.parse("geo:$lat,$lon?q=${Uri.encode(query)}")
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-        if (intent.resolveActivity(requireContext().packageManager) != null) {
+    private fun launchExternalIntentSafely(intent: Intent): Boolean {
+        return try {
             startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    private fun openMapsSearchFallback() {
+        val isId = (activity as? MainActivity)?.prefs?.language == AppLanguage.INDONESIAN
+        val query = when (selectedCategory) {
+            NearbyCategory.AUTO_REPAIR -> if (isId) "bengkel mobil" else "auto repair"
+            NearbyCategory.HARDWARE_STORE -> if (isId) "toko bangunan" else "hardware store"
+            NearbyCategory.GAS_STATION -> if (isId) "SPBU" else "gas station"
+        }
+        val lat = currentLat
+        val lon = currentLon
+        val geoUri = if (lat != null && lon != null) {
+            Uri.parse("geo:$lat,$lon?q=${Uri.encode(query)}")
         } else {
-            startActivity(
-                Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://www.google.com/maps/search/${Uri.encode(query)}/@$lat,$lon,14z")
-                )
-            )
+            Uri.parse("geo:0,0?q=${Uri.encode(query)}")
+        }
+        if (launchExternalIntentSafely(Intent(Intent.ACTION_VIEW, geoUri))) return
+
+        val webUrl = if (lat != null && lon != null) {
+            "https://www.google.com/maps/search/${Uri.encode(query)}/@$lat,$lon,14z"
+        } else {
+            "https://www.google.com/maps/search/${Uri.encode(query)}"
+        }
+        if (!launchExternalIntentSafely(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)))) {
+            Toast.makeText(requireContext(), R.string.nearby_no_maps_app, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun openDestinationInExternalMaps(place: NearbyPlace) {
-        val pm = requireContext().packageManager
         val navIntent = Intent(
             Intent.ACTION_VIEW,
             Uri.parse("google.navigation:q=${place.lat},${place.lon}")
         )
-        if (navIntent.resolveActivity(pm) != null) {
-            startActivity(navIntent)
-            return
-        }
+        if (launchExternalIntentSafely(navIntent)) return
+
         val geoIntent = Intent(
             Intent.ACTION_VIEW,
             Uri.parse("geo:${place.lat},${place.lon}?q=${place.lat},${place.lon}(${Uri.encode(place.name)})")
         )
-        if (geoIntent.resolveActivity(pm) != null) {
-            startActivity(geoIntent)
-            return
-        }
-        startActivity(
-            Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}")
-            )
+        if (launchExternalIntentSafely(geoIntent)) return
+
+        val webIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}")
         )
+        if (!launchExternalIntentSafely(webIntent)) {
+            Toast.makeText(requireContext(), R.string.nearby_no_maps_app, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun shareCurrentCoordinates() {
@@ -999,7 +1023,12 @@ class NearbyFragment : Fragment(), LocationListener {
     override fun onDestroyView() {
         navAnimator?.cancel()
         navAnimator = null
-        if (isNavigationMode || navProgress > 0f) {
+        val wasNavigating = isNavigationMode || navProgress > 0f
+        isNavigationMode = false
+        navProgress = 0f
+        followUserGps = true
+        navBackCallback.isEnabled = false
+        if (wasNavigating) {
             (activity as? MainActivity)?.resetImmersiveChrome()
         }
         tts?.stop()
@@ -1009,6 +1038,7 @@ class NearbyFragment : Fragment(), LocationListener {
 
         val webView: WebView = binding.webNearbyMap
         webView.stopLoading()
+        (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
         super.onDestroyView()
         _binding = null

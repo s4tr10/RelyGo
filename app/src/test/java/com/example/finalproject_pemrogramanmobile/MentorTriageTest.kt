@@ -21,6 +21,21 @@ class MentorTriageTest {
     }
 
     @Test
+    fun parsesSameLineAndMarkdownWrappedTriageTagsCleanly() {
+        val (triageInline, bodyInline) = GeminiMentorClient.parseTriageAndBody(
+            "**[TRIAGE:CALL_A_PRO]** Stop immediately.\nCall a licensed electrician."
+        )
+        assertEquals(SafetyTriage.CALL_A_PRO, triageInline)
+        assertEquals("Stop immediately.\nCall a licensed electrician.", bodyInline)
+
+        val (triageCode, bodyCode) = GeminiMentorClient.parseTriageAndBody(
+            "`[TRIAGE:SAFE_DIY]` Check the tag first."
+        )
+        assertEquals(SafetyTriage.SAFE_DIY, triageCode)
+        assertEquals("Check the tag first.", bodyCode)
+    }
+
+    @Test
     fun defaultsMissingTagToUseCaution() {
         val (triage, body) = GeminiMentorClient.parseTriageAndBody("Be careful around the valve.")
         assertEquals(SafetyTriage.USE_CAUTION, triage)
@@ -39,7 +54,15 @@ class MentorTriageTest {
         )
         assertEquals(
             SafetyTriage.CALL_A_PRO,
-            GeminiMentorClient.enforceSafetyGuardrail("My brakes failed on the hill", SafetyTriage.SAFE_DIY)
+            GeminiMentorClient.enforceSafetyGuardrail("Stopkontak korsleting dan keluar percikan", SafetyTriage.SAFE_DIY)
+        )
+        assertEquals(
+            SafetyTriage.CALL_A_PRO,
+            GeminiMentorClient.enforceSafetyGuardrail("Outlet is sparking loudly", SafetyTriage.SAFE_DIY)
+        )
+        assertEquals(
+            SafetyTriage.CALL_A_PRO,
+            GeminiMentorClient.enforceSafetyGuardrail("Ada yang kesetrum di kamar mandi", SafetyTriage.SAFE_DIY)
         )
         assertEquals(
             SafetyTriage.SAFE_DIY,
@@ -48,7 +71,7 @@ class MentorTriageTest {
     }
 
     @Test
-    fun offlineFallbackGivesPracticalBilingualStepsWhenServersBusy() {
+    fun offlineFallbackGivesPracticalBilingualStepsAndNeverMislabelsUnknownAsSafe() {
         val laundryReply = GeminiMentorClient.buildLocalFallbackReply(
             userPrompt = "How do I wash a shirt without shrinking it?",
             language = AppLanguage.ENGLISH,
@@ -76,6 +99,25 @@ class MentorTriageTest {
         )
         assertEquals(SafetyTriage.CALL_A_PRO, riskReply.triage)
         assertTrue(riskReply.text.contains("Sekitar"))
+
+        val genericOffline = GeminiMentorClient.buildLocalFallbackReply(
+            userPrompt = "My refrigerator smells strange",
+            language = AppLanguage.ENGLISH,
+            safeGuard = SafetyTriage.SAFE_DIY,
+            isServerBusy = false
+        )
+        assertEquals(SafetyTriage.USE_CAUTION, genericOffline.triage)
+        assertTrue(genericOffline.isOfflineOrMissingKey)
+
+        val configErr = GeminiMentorClient.buildLocalFallbackReply(
+            userPrompt = "tes",
+            language = AppLanguage.INDONESIAN,
+            safeGuard = SafetyTriage.SAFE_DIY,
+            isServerBusy = false,
+            isConfigError = true
+        )
+        assertEquals(SafetyTriage.USE_CAUTION, configErr.triage)
+        assertTrue(configErr.text.contains("konfigurasi"))
     }
 
     @Test
@@ -124,9 +166,12 @@ class MentorTriageTest {
     }
 
     @Test
-    fun modelPoolPrioritizesGemini4HydrogenWithFlashFallback() {
+    fun modelPoolPrioritizesStreamlinedLiveGeminiModels() {
         val models = GeminiMentorClient.configuredModels()
+        assertEquals(4, models.size)
         assertEquals("gemini-4-hydrogen", models[0])
         assertEquals("gemini-3-flash-preview", models[1])
+        assertEquals("gemini-3.5-flash-lite", models[2])
+        assertEquals("gemini-flash-latest", models[3])
     }
 }

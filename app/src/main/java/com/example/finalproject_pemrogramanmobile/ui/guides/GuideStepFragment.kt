@@ -48,10 +48,18 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var isSpeaking = false
 
-    private lateinit var waveEngine: WaveControlEngine
-    private lateinit var lightEngine: WorkLightEngine
+    private var waveEngine: WaveControlEngine? = null
+    private var lightEngine: WorkLightEngine? = null
 
     private val appleEase = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            stepIndex = savedInstanceState.getInt(KEY_STEP_INDEX, 0)
+            tipExpanded = savedInstanceState.getBoolean(KEY_TIP_EXPANDED, false)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -59,7 +67,6 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentGuideStepBinding.inflate(inflater, container, false)
-        stepIndex = savedInstanceState?.getInt(KEY_STEP_INDEX, 0) ?: 0
         return binding.root
     }
 
@@ -67,11 +74,14 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         super.onViewCreated(view, savedInstanceState)
         val guideId = requireArguments().getString(ARG_GUIDE_ID).orEmpty()
         guide = GuideRepository.getById(guideId)
-        if (guide == null) return
+        val loadedGuide = guide ?: return
+        if (stepIndex !in loadedGuide.steps.indices) {
+            stepIndex = 0
+        }
 
-        tts = TextToSpeech(requireContext(), this)
-        waveEngine = WaveControlEngine(requireContext())
-        lightEngine = WorkLightEngine(requireContext())
+        tts = TextToSpeech(requireContext().applicationContext, this)
+        waveEngine = WaveControlEngine(requireContext().applicationContext)
+        lightEngine = WorkLightEngine(requireContext().applicationContext)
 
         binding.btnStepPrev.attachApplePress(scaleDown = 0.98f)
         binding.btnStepNext.attachApplePress(scaleDown = 0.98f)
@@ -97,7 +107,9 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
             stopSpeaking()
             if (stepIndex > 0) {
                 stepIndex--
+                tipExpanded = false
                 renderStep(speakIfAuto = false, animateCard = true)
+                binding.scrollGuideStep.scrollTo(0, 0)
             } else {
                 requireActivity().onBackPressedDispatcher.onBackPressed()
             }
@@ -122,11 +134,12 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         }
 
         binding.btnBannerLight.setOnClickListener {
-            if (!lightEngine.toggleTorch()) {
+            val engine = lightEngine ?: return@setOnClickListener
+            if (!engine.toggleTorch()) {
                 Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
             }
             binding.btnBannerLight.setText(
-                if (lightEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
+                if (engine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
             )
         }
 
@@ -150,36 +163,36 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_STEP_INDEX, stepIndex)
+        outState.putBoolean(KEY_TIP_EXPANDED, tipExpanded)
     }
 
     override fun onResume() {
         super.onResume()
         val act = requireActivity() as MainActivity
-        val g = guide
-        if (g != null) {
-            val title = g.title(act.prefs.language)
-            act.setTopBarTitle(title)
-            binding.root.post {
-                if (isAdded && _binding != null) {
-                    act.setTopBarTitle(title)
-                }
+        val g = guide ?: return
+        val title = g.title(act.prefs.language)
+        act.setTopBarTitle(title)
+        binding.root.post {
+            if (isAdded && _binding != null) {
+                act.setTopBarTitle(title)
             }
         }
 
-        if (act.prefs.waveControlEnabled && waveEngine.isSupported()) {
+        val wEngine = waveEngine
+        if (act.prefs.waveControlEnabled && wEngine != null && wEngine.isSupported()) {
             binding.tvWaveBadge.visibility = View.VISIBLE
             binding.tvWaveBadge.setBackgroundResource(R.drawable.bg_pill_muted)
             binding.tvWaveBadge.setTextColor(
                 ContextCompat.getColor(requireContext(), R.color.rely_text_secondary)
             )
-            waveEngine.start(
+            wEngine.start(
                 onNext = {
-                    if (isAdded) {
+                    if (isAdded && _binding != null && zoomDialog?.isShowing != true) {
                         advanceStep(speakIfAuto = act.prefs.autoTtsOnWave)
                     }
                 },
                 onRepeat = {
-                    if (isAdded) {
+                    if (isAdded && _binding != null && zoomDialog?.isShowing != true) {
                         speakCurrentStep()
                     }
                 },
@@ -205,36 +218,38 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
             binding.tvWaveBadge.visibility = View.GONE
         }
 
-        if (act.prefs.autoDarkLightBanner && lightEngine.isLightSensorSupported()) {
-            lightEngine.start { lux, status ->
+        val lEngine = lightEngine
+        if (act.prefs.autoDarkLightBanner && lEngine != null && lEngine.isLightSensorSupported()) {
+            lEngine.start { lux, status ->
                 if (!isAdded || _binding == null) return@start
-                val show = (status == LightStatus.DARK || lightEngine.isTorchOn) && lightEngine.isTorchSupported()
+                val show = (status == LightStatus.DARK || lEngine.isTorchOn) && lEngine.isTorchSupported()
                 binding.cardDarkBanner.visibility = if (show) View.VISIBLE else View.GONE
                 binding.tvDarkBanner.text = getString(R.string.step_dark_banner_text, lux.toInt())
                 binding.btnBannerLight.setText(
-                    if (lightEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
+                    if (lEngine.isTorchOn) R.string.step_dark_turn_off else R.string.step_dark_turn_on
                 )
             }
+        } else {
+            binding.cardDarkBanner.visibility = View.GONE
         }
     }
 
     override fun onPause() {
         super.onPause()
-        waveEngine.stop()
-        lightEngine.stop()
-        lightEngine.setTorch(false)
+        waveEngine?.stop()
+        lightEngine?.stop()
+        lightEngine?.setTorch(false)
         stopSpeaking()
-    }
-
-    override fun onDestroy() {
-        tts?.shutdown()
-        tts = null
-        super.onDestroy()
     }
 
     override fun onDestroyView() {
         zoomDialog?.dismiss()
         zoomDialog = null
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        ttsReady = false
+        isSpeaking = false
         super.onDestroyView()
         _binding = null
     }
@@ -278,7 +293,9 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         val g = guide ?: return
         if (stepIndex < g.steps.lastIndex) {
             stepIndex++
+            tipExpanded = false
             renderStep(speakIfAuto = speakIfAuto, animateCard = true)
+            binding.scrollGuideStep.scrollTo(0, 0)
         } else {
             (requireActivity() as MainActivity).openGuideComplete(g.id)
         }
@@ -289,7 +306,6 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         val g = guide ?: return
         val lang = act.prefs.language
         val step = g.steps[stepIndex]
-        tipExpanded = false
 
         act.setTopBarTitle(g.title(lang))
         binding.tvStepProgress.text = getString(R.string.step_progress, step.stepNumber, g.steps.size)
@@ -460,6 +476,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
     companion object {
         private const val ARG_GUIDE_ID = "guide_id"
         private const val KEY_STEP_INDEX = "step_index"
+        private const val KEY_TIP_EXPANDED = "tip_expanded"
         fun newInstance(guideId: String): GuideStepFragment {
             return GuideStepFragment().apply {
                 arguments = Bundle().apply { putString(ARG_GUIDE_ID, guideId) }

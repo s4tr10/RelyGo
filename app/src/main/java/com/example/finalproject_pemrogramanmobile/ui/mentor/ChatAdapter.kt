@@ -1,6 +1,9 @@
 package com.example.finalproject_pemrogramanmobile.ui.mentor
 
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +16,8 @@ import com.example.finalproject_pemrogramanmobile.data.model.SafetyTriage
 import com.example.finalproject_pemrogramanmobile.databinding.ItemChatMentorBinding
 import com.example.finalproject_pemrogramanmobile.databinding.ItemChatUserBinding
 import com.example.finalproject_pemrogramanmobile.ui.common.AppleMotion
+import com.example.finalproject_pemrogramanmobile.ui.common.ImageDecodeHelper
+import java.util.concurrent.Executors
 
 class ChatAdapter(
     private val onFindNearby: () -> Unit
@@ -20,6 +25,11 @@ class ChatAdapter(
 
     private var messages: List<ChatMessage> = emptyList()
     private var lastAnimatedPosition = -1
+    private val decodeExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val bitmapCache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
 
     fun submitList(list: List<ChatMessage>) {
         if (list.isEmpty()) {
@@ -59,16 +69,34 @@ class ChatAdapter(
         fun bind(msg: ChatMessage) {
             binding.tvUserMsg.text = msg.text
             val path = msg.imagePath
-            if (!path.isNullOrBlank()) {
-                val bmp = BitmapFactory.decodeFile(path)
-                if (bmp != null) {
-                    binding.ivUserPhoto.setImageBitmap(bmp)
-                    binding.ivUserPhoto.visibility = View.VISIBLE
-                } else {
-                    binding.ivUserPhoto.visibility = View.GONE
-                }
-            } else {
+            if (path.isNullOrBlank()) {
+                binding.ivUserPhoto.tag = null
+                binding.ivUserPhoto.setImageDrawable(null)
                 binding.ivUserPhoto.visibility = View.GONE
+                return
+            }
+
+            binding.ivUserPhoto.tag = path
+            val cached = bitmapCache.get(path)
+            if (cached != null && !cached.isRecycled) {
+                binding.ivUserPhoto.setImageBitmap(cached)
+                binding.ivUserPhoto.visibility = View.VISIBLE
+                return
+            }
+
+            binding.ivUserPhoto.setImageDrawable(null)
+            binding.ivUserPhoto.visibility = View.GONE
+            decodeExecutor.execute {
+                val decoded = ImageDecodeHelper.decodeSampledBitmap(path, 640)
+                if (decoded != null) {
+                    bitmapCache.put(path, decoded)
+                }
+                mainHandler.post {
+                    if (binding.ivUserPhoto.tag == path && decoded != null && !decoded.isRecycled) {
+                        binding.ivUserPhoto.setImageBitmap(decoded)
+                        binding.ivUserPhoto.visibility = View.VISIBLE
+                    }
+                }
             }
         }
     }

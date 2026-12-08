@@ -1,14 +1,11 @@
 package com.example.finalproject_pemrogramanmobile.network
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Base64
 import com.example.finalproject_pemrogramanmobile.data.model.AppLanguage
 import com.example.finalproject_pemrogramanmobile.data.model.ChatMessage
 import com.example.finalproject_pemrogramanmobile.data.model.SafetyTriage
+import com.example.finalproject_pemrogramanmobile.ui.common.ImageDecodeHelper
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -27,9 +24,14 @@ data class MentorReply(
 
 object GeminiMentorClient {
 
+    private const val TOTAL_REQUEST_BUDGET_MS = 35_000L
+
     private val highRiskKeywords = listOf(
         "gas leak", "smell gas", "bau gas", "bocor gas", "lpg leak",
         "high voltage", "main breaker panel", "exposed live wire", "kabel telanjang", "tegangan tinggi",
+        "short circuit", "sparking", "sparks", "electric shock", "electrical fire",
+        "korslet", "korsleting", "percikan api", "kesetrum", "tersengat listrik",
+        "kebakaran", "meledak", "bau hangus", "smoke from", "asap dari",
         "brake line", "brakes failed", "rem blong", "rem bocor",
         "heavy bleeding", "unconscious", "chest pain", "pendarahan hebat", "pingsan", "sesak napas", "nyeri dada"
     )
@@ -38,10 +40,12 @@ object GeminiMentorClient {
         "gemini-4-hydrogen",
         "gemini-3-flash-preview",
         "gemini-3.5-flash-lite",
-        "gemini-3.5-flash",
-        "gemini-3.1-flash-lite",
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest"
+        "gemini-flash-latest"
+    )
+
+    private val triageRegex = Regex(
+        """^\s*[*_`]*\[?\s*TRIAGE\s*:\s*(SAFE_DIY|USE_CAUTION|CALL_A_PRO)\s*\]?[*_`]*\s*""",
+        RegexOption.IGNORE_CASE
     )
 
     fun configuredModels(): List<String> = modelPool
@@ -49,15 +53,26 @@ object GeminiMentorClient {
     fun parseTriageAndBody(rawReply: String): Pair<SafetyTriage, String> {
         val trimmed = rawReply.trim()
         val lines = trimmed.lines()
-        val firstLine = lines.firstOrNull()?.trim().orEmpty()
-        val parsed = when {
-            firstLine.contains("CALL_A_PRO", ignoreCase = true) -> SafetyTriage.CALL_A_PRO
-            firstLine.contains("USE_CAUTION", ignoreCase = true) -> SafetyTriage.USE_CAUTION
-            firstLine.contains("SAFE_DIY", ignoreCase = true) -> SafetyTriage.SAFE_DIY
-            else -> SafetyTriage.USE_CAUTION
+        val firstLine = lines.firstOrNull().orEmpty()
+        val match = triageRegex.find(firstLine)
+        val parsed = when (match?.groupValues?.getOrNull(1)?.uppercase()) {
+            "CALL_A_PRO" -> SafetyTriage.CALL_A_PRO
+            "USE_CAUTION" -> SafetyTriage.USE_CAUTION
+            "SAFE_DIY" -> SafetyTriage.SAFE_DIY
+            else -> when {
+                firstLine.contains("CALL_A_PRO", ignoreCase = true) -> SafetyTriage.CALL_A_PRO
+                firstLine.contains("USE_CAUTION", ignoreCase = true) -> SafetyTriage.USE_CAUTION
+                firstLine.contains("SAFE_DIY", ignoreCase = true) -> SafetyTriage.SAFE_DIY
+                else -> SafetyTriage.USE_CAUTION
+            }
         }
-        val body = if (firstLine.startsWith("[TRIAGE:", ignoreCase = true)) {
-            lines.drop(1).joinToString("\n").trim()
+        val body = if (match != null) {
+            val restOfFirstLine = firstLine.substring(match.range.last + 1).trimStart()
+            val tail = lines.drop(1)
+            buildList {
+                if (restOfFirstLine.isNotEmpty()) add(restOfFirstLine)
+                addAll(tail)
+            }.joinToString("\n").trim()
         } else {
             trimmed
         }
@@ -118,6 +133,19 @@ object GeminiMentorClient {
         val cleanPrompt = userPrompt.trim()
         val safeGuard = enforceSafetyGuardrail(cleanPrompt, SafetyTriage.SAFE_DIY)
 
+        val encodedImageBase64 = if (!imagePath.isNullOrBlank()) {
+            ImageDecodeHelper.encodeJpegBase64(imagePath)
+                ?: return buildLocalFallbackReply(
+                    userPrompt = cleanPrompt,
+                    language = language,
+                    safeGuard = safeGuard,
+                    isServerBusy = false,
+                    isImageUnreadable = true
+                )
+        } else {
+            null
+        }
+
         if (apiKey.isBlank()) {
             return buildLocalFallbackReply(
                 userPrompt = cleanPrompt,
@@ -128,23 +156,39 @@ object GeminiMentorClient {
         }
 
         val endpointTemplate = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+        val startNs = System.nanoTime()
         var lastCode = 0
         var sawBusyOrQuota = false
+        var sawConfigError = false
 
         for (model in modelPool) {
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            if (elapsedMs >= TOTAL_REQUEST_BUDGET_MS) break
+
             try {
                 val endpointUrl = endpointTemplate.format(model)
-                val result = callModelEndpoint(endpointUrl, apiKey, cleanPrompt, language, imagePath, history)
+                val result = callModelEndpoint(
+                    endpointUrl = endpointUrl,
+                    apiKey = apiKey,
+                    userPrompt = cleanPrompt,
+                    language = language,
+                    encodedImageBase64 = encodedImageBase64,
+                    history = history
+                )
                 if (result != null) return result
             } catch (e: HttpStatusException) {
                 lastCode = e.code
-                if (e.code in listOf(429, 500, 503, 504)) {
-                    sawBusyOrQuota = true
+                when (e.code) {
+                    in listOf(429, 500, 503, 504) -> sawBusyOrQuota = true
+                    400, 401, 403 -> {
+                        sawConfigError = true
+                        break
+                    }
+                    404 -> Unit
+                    else -> break
                 }
-                if (e.code !in listOf(404, 429, 500, 503, 504)) break
             } catch (_: SocketTimeoutException) {
                 sawBusyOrQuota = true
-                continue
             } catch (_: IOException) {
                 continue
             } catch (_: Exception) {
@@ -152,13 +196,23 @@ object GeminiMentorClient {
             }
         }
 
-        // Single brief retry on the proven live-verified fallback model if all endpoints had transient congestion.
-        if (sawBusyOrQuota || lastCode in listOf(429, 503)) {
+        val elapsedAfterLoopMs = (System.nanoTime() - startNs) / 1_000_000L
+        if (!sawConfigError &&
+            (sawBusyOrQuota || lastCode in listOf(429, 503)) &&
+            elapsedAfterLoopMs < TOTAL_REQUEST_BUDGET_MS
+        ) {
             try {
-                Thread.sleep(700L)
+                Thread.sleep(600L)
                 val retryModel = modelPool.getOrElse(1) { modelPool.first() }
                 val retryUrl = endpointTemplate.format(retryModel)
-                val result = callModelEndpoint(retryUrl, apiKey, cleanPrompt, language, imagePath, history)
+                val result = callModelEndpoint(
+                    endpointUrl = retryUrl,
+                    apiKey = apiKey,
+                    userPrompt = cleanPrompt,
+                    language = language,
+                    encodedImageBase64 = encodedImageBase64,
+                    history = history
+                )
                 if (result != null) return result
             } catch (_: Exception) {
             }
@@ -168,7 +222,8 @@ object GeminiMentorClient {
             userPrompt = cleanPrompt,
             language = language,
             safeGuard = safeGuard,
-            isServerBusy = sawBusyOrQuota
+            isServerBusy = sawBusyOrQuota,
+            isConfigError = sawConfigError
         )
     }
 
@@ -176,7 +231,9 @@ object GeminiMentorClient {
         userPrompt: String,
         language: AppLanguage,
         safeGuard: SafetyTriage,
-        isServerBusy: Boolean
+        isServerBusy: Boolean,
+        isConfigError: Boolean = false,
+        isImageUnreadable: Boolean = false
     ): MentorReply {
         val isId = language == AppLanguage.INDONESIAN
         if (safeGuard == SafetyTriage.CALL_A_PRO) {
@@ -188,33 +245,51 @@ object GeminiMentorClient {
             return MentorReply(text = highRiskMsg, triage = SafetyTriage.CALL_A_PRO, isOfflineOrMissingKey = true)
         }
 
+        if (isImageUnreadable) {
+            val imgMsg = if (isId) {
+                "Foto lampiran gagal dibaca sebelum dikirim. Coba pilih atau potret ulang gambar yang lebih jelas, lalu kirim lagi."
+            } else {
+                "Could not read the attached photo. Please pick or capture a clearer image and try again."
+            }
+            return MentorReply(text = imgMsg, triage = SafetyTriage.USE_CAUTION, isOfflineOrMissingKey = true)
+        }
+
         val topicTip = matchPracticalFallbackTip(userPrompt.lowercase(), isId)
         val statusFooter = when {
+            isId && isConfigError -> "Catatan: layanan AI Mentor sedang perlu pembaruan akses, jadi ini ringkasan langkah aman offline."
+            isConfigError -> "Note: AI Mentor configuration could not be verified right now, so here is a quick offline guide."
             isId && isServerBusy -> "Catatan: server AI sedang padat sementara, jadi ini ringkasan langkah aman offline yang bisa langsung kamu ikuti."
             isId -> "Catatan: koneksi internet sedang tidak terjangkau, namun Panduan lengkap di Beranda dan Perkakas Saku tetap aktif."
             isServerBusy -> "Note: AI servers are temporarily busy right now, so here is a quick offline guide you can use straight away."
             else -> "Note: could not reach the AI server right now, so here is a practical offline summary while full Guides remain available."
         }
 
-        val finalText = if (topicTip != null) {
-            "$topicTip\n\n$statusFooter"
-        } else if (isId) {
-            if (isServerBusy) {
+        if (topicTip != null) {
+            return MentorReply(
+                text = "$topicTip\n\n$statusFooter",
+                triage = safeGuard,
+                isOfflineOrMissingKey = true
+            )
+        }
+
+        val genericText = when {
+            isId && isConfigError ->
+                "Layanan AI Mentor belum bisa diakses dengan konfigurasi saat ini. Gunakan seluruh 12 Panduan di Beranda dan Perkakas Saku yang tetap berjalan penuh offline."
+            isConfigError ->
+                "AI Mentor could not authorize this request. All 12 step-by-step Guides and Pocket Tools on Home continue working offline."
+            isId && isServerBusy ->
                 "Server AI Mentor sedang penuh sementara. Coba kirim ulang beberapa detik lagi, atau cek tab Beranda karena semua 12 Panduan langkah-per-langkah dan Perkakas Saku tetap aktif offline."
-            } else {
+            isServerBusy ->
+                "AI Mentor servers are temporarily busy right now. Please try sending again in a moment, or check your offline Guides and Pocket Tools on the Home tab."
+            isId ->
                 "Koneksi ke AI Mentor belum terhubung. Cek internet HP kamu, lalu coba lagi. Sementara itu seluruh Panduan di Beranda dan Perkakas Saku tetap berjalan tanpa internet."
-            }
-        } else {
-            if (isServerBusy) {
-                "AI Mentor servers are temporarily busy right now. Please tap Send again in a moment, or check your offline Guides and Pocket Tools on the Home tab."
-            } else {
+            else ->
                 "Could not reach AI Mentor right now. Check your connection and try again, or use all 12 offline Guides and Pocket Tools anytime."
-            }
         }
 
         return MentorReply(
-            text = finalText,
-            triage = safeGuard,
+            text = genericText,
+            triage = SafetyTriage.USE_CAUTION,
             isOfflineOrMissingKey = true
         )
     }
@@ -276,14 +351,14 @@ object GeminiMentorClient {
         apiKey: String,
         userPrompt: String,
         language: AppLanguage,
-        imagePath: String?,
+        encodedImageBase64: String?,
         history: List<ChatMessage>
     ): MentorReply? {
         val url = URL(endpointUrl)
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 10000
-            readTimeout = 20000
+            connectTimeout = 7000
+            readTimeout = 15000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             setRequestProperty("x-goog-api-key", apiKey)
@@ -296,7 +371,7 @@ object GeminiMentorClient {
         }
 
         val systemInstruction = """
-            You are RelyGo Mentor, a calm, supportive, non-judgmental older brother helping a young man handle practical daily tasks, home fixes, or vehicle issues.
+            You are RelyGo Mentor, a calm, supportive, non-judgmental guide helping a user handle practical daily tasks, home fixes, or vehicle issues.
             $langInstruction
             Rules:
             1. Never judge basic questions. Reassure briefly and give clear, numbered practical steps.
@@ -316,18 +391,15 @@ object GeminiMentorClient {
             val turn = turns[i]
             val turnParts = JSONArray().apply {
                 put(JSONObject().put("text", turn.text))
-                if (i == turns.lastIndex && !imagePath.isNullOrBlank()) {
-                    val base64 = encodeImageBase64(imagePath)
-                    if (base64 != null) {
-                        put(
-                            JSONObject().put(
-                                "inlineData",
-                                JSONObject()
-                                    .put("mimeType", "image/jpeg")
-                                    .put("data", base64)
-                            )
+                if (i == turns.lastIndex && encodedImageBase64 != null) {
+                    put(
+                        JSONObject().put(
+                            "inlineData",
+                            JSONObject()
+                                .put("mimeType", "image/jpeg")
+                                .put("data", encodedImageBase64)
                         )
-                    }
+                    )
                 }
             }
             contentsArray.put(
@@ -398,28 +470,6 @@ object GeminiMentorClient {
             )
         } finally {
             conn.disconnect()
-        }
-    }
-
-    private fun encodeImageBase64(imagePath: String): String? {
-        return try {
-            val rawBitmap = BitmapFactory.decodeFile(imagePath) ?: return null
-            val maxSide = 1024
-            val scaled = if (rawBitmap.width > maxSide || rawBitmap.height > maxSide) {
-                val ratio = minOf(maxSide.toFloat() / rawBitmap.width, maxSide.toFloat() / rawBitmap.height)
-                val w = (rawBitmap.width * ratio).toInt().coerceAtLeast(1)
-                val h = (rawBitmap.height * ratio).toInt().coerceAtLeast(1)
-                Bitmap.createScaledBitmap(rawBitmap, w, h, true)
-            } else {
-                rawBitmap
-            }
-            val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 78, out)
-            if (scaled !== rawBitmap) scaled.recycle()
-            rawBitmap.recycle()
-            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-        } catch (_: Exception) {
-            null
         }
     }
 

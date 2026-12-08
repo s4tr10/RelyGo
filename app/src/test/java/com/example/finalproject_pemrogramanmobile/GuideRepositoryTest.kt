@@ -109,4 +109,99 @@ class GuideRepositoryTest {
         assertEquals(47, mapped.toSet().size)
         assertTrue(mapped.all { it != 0 })
     }
+
+    @Test
+    fun allFiveSensorToolsAreContextuallyLinkedInGuides() {
+        val allGuides = GuideRepository.getAllGuides()
+        val linkedTools = allGuides
+            .flatMap { it.steps }
+            .mapNotNull { it.toolType }
+            .toSet()
+
+        assertEquals(SensorToolType.entries.toSet(), linkedTools)
+
+        allGuides.forEach { guide ->
+            guide.steps.filter { it.toolType != null }.forEach { step ->
+                assertTrue(
+                    "Missing EN tool label on ${guide.id} step ${step.stepNumber}",
+                    !step.toolActionLabel(AppLanguage.ENGLISH).isNullOrBlank()
+                )
+                assertTrue(
+                    "Missing ID tool label on ${guide.id} step ${step.stepNumber}",
+                    !step.toolActionLabel(AppLanguage.INDONESIAN).isNullOrBlank()
+                )
+            }
+        }
+
+        assertTrue(GuideRepository.getById("dripping_faucet")!!.steps.any { it.toolType == SensorToolType.WAVE_CONTROL })
+        assertTrue(GuideRepository.getById("flat_tire")!!.steps.any { it.toolType == SensorToolType.WAVE_CONTROL })
+        assertTrue(GuideRepository.getById("minor_first_aid")!!.steps.any { it.toolType == SensorToolType.WAVE_CONTROL })
+        assertTrue(GuideRepository.getById("sew_button")!!.steps.any { it.toolType == SensorToolType.WORK_LIGHT })
+        assertTrue(GuideRepository.getById("check_oil_tires")!!.steps.any { it.toolType == SensorToolType.WORK_LIGHT })
+    }
+
+    @Test
+    fun criticalSafetyGuidanceAndBilingualParityChecks() {
+        val jumpStart = GuideRepository.getById("jump_start")!!
+        val jumpStep4Id = jumpStart.steps.first { it.stepNumber == 4 }.instruction(AppLanguage.INDONESIAN)
+        assertTrue(jumpStep4Id.contains("1.") && jumpStep4Id.contains("2.") && jumpStep4Id.contains("3.") && jumpStep4Id.contains("4."))
+        assertTrue(jumpStep4Id.contains("15"))
+        jumpStart.steps.forEach { step ->
+            assertTrue(!step.tip(AppLanguage.INDONESIAN).contains("tanda tanda"))
+            assertTrue(!step.instruction(AppLanguage.INDONESIAN).contains("tanda tanda"))
+        }
+
+        val flatTire = GuideRepository.getById("flat_tire")!!
+        assertTrue(!flatTire.defaultReminderTitle(AppLanguage.ENGLISH).orEmpty().contains("patched tire"))
+        assertTrue(flatTire.steps.first { it.stepNumber == 1 }.instruction(AppLanguage.ENGLISH).contains("Park"))
+        assertTrue(flatTire.steps.first { it.stepNumber == 1 }.instruction(AppLanguage.INDONESIAN).contains("segitiga pengaman"))
+        assertTrue(flatTire.steps.first { it.stepNumber == 3 }.instruction(AppLanguage.ENGLISH).contains("10 to 15 cm"))
+        assertTrue(flatTire.steps.first { it.stepNumber == 3 }.instruction(AppLanguage.INDONESIAN).contains("10 sampai 15 cm"))
+
+        val hangShelf = GuideRepository.getById("hang_shelf")!!
+        assertTrue(hangShelf.safetyNote(AppLanguage.ENGLISH).contains("PVC"))
+        assertTrue(hangShelf.safetyNote(AppLanguage.INDONESIAN).contains("PVC"))
+
+        val firstAid = GuideRepository.getById("minor_first_aid")!!
+        assertTrue(firstAid.safetyNote(AppLanguage.ENGLISH).contains("112"))
+        assertTrue(firstAid.safetyNote(AppLanguage.ENGLISH).contains("119"))
+        assertTrue(firstAid.safetyNote(AppLanguage.INDONESIAN).contains("112"))
+        assertTrue(firstAid.safetyNote(AppLanguage.INDONESIAN).contains("119"))
+        assertTrue(firstAid.steps.first { it.stepNumber == 3 }.instruction(AppLanguage.ENGLISH).contains("stuck"))
+        assertTrue(firstAid.steps.first { it.stepNumber == 3 }.instruction(AppLanguage.INDONESIAN).contains("menempel"))
+
+        val knots = GuideRepository.getById("everyday_knots")!!
+        assertTrue(knots.steps.first { it.stepNumber == 3 }.title(AppLanguage.INDONESIAN).contains("Simpul Tiang"))
+        assertTrue(knots.steps.first { it.stepNumber == 3 }.instruction(AppLanguage.ENGLISH).contains("6"))
+        assertTrue(knots.steps.first { it.stepNumber == 3 }.instruction(AppLanguage.INDONESIAN).contains("6"))
+
+        val forbiddenChars = listOf('\u2014', '\u2013')
+        GuideRepository.getAllGuides().forEach { guide ->
+            val texts = buildList {
+                add(guide.title(AppLanguage.ENGLISH))
+                add(guide.title(AppLanguage.INDONESIAN))
+                add(guide.summary(AppLanguage.ENGLISH))
+                add(guide.summary(AppLanguage.INDONESIAN))
+                addAll(guide.toolsNeeded(AppLanguage.ENGLISH))
+                addAll(guide.toolsNeeded(AppLanguage.INDONESIAN))
+                add(guide.safetyNote(AppLanguage.ENGLISH))
+                add(guide.safetyNote(AppLanguage.INDONESIAN))
+                guide.steps.forEach { step ->
+                    add(step.title(AppLanguage.ENGLISH))
+                    add(step.title(AppLanguage.INDONESIAN))
+                    add(step.instruction(AppLanguage.ENGLISH))
+                    add(step.instruction(AppLanguage.INDONESIAN))
+                    add(step.tip(AppLanguage.ENGLISH))
+                    add(step.tip(AppLanguage.INDONESIAN))
+                    step.toolActionLabel(AppLanguage.ENGLISH)?.let(::add)
+                    step.toolActionLabel(AppLanguage.INDONESIAN)?.let(::add)
+                }
+            }
+            texts.forEach { value ->
+                forbiddenChars.forEach { ch ->
+                    assertTrue("Forbidden dash character in: $value", !value.contains(ch))
+                }
+            }
+        }
+    }
 }

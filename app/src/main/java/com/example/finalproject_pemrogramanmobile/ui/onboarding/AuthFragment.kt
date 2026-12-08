@@ -32,6 +32,9 @@ class AuthFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val act = requireActivity() as MainActivity
+        if (savedInstanceState != null) {
+            isCreateMode = savedInstanceState.getBoolean(KEY_CREATE_MODE, true)
+        }
 
         renderMode()
 
@@ -120,6 +123,7 @@ class AuthFragment : Fragment() {
         val msgRes = when (reason) {
             AuthErrorReason.EMPTY_NICKNAME -> R.string.auth_error_empty_nickname
             AuthErrorReason.EMPTY_USERNAME -> R.string.auth_error_empty_username
+            AuthErrorReason.INVALID_USERNAME -> R.string.auth_error_invalid_username
             AuthErrorReason.SHORT_PASSWORD -> R.string.auth_error_short_password
             AuthErrorReason.WRONG_CREDENTIALS -> R.string.auth_error_wrong_credentials
             AuthErrorReason.USER_EXISTS -> R.string.auth_error_user_exists
@@ -128,8 +132,17 @@ class AuthFragment : Fragment() {
         binding.tvAuthError.visibility = View.VISIBLE
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_CREATE_MODE, isCreateMode)
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val KEY_CREATE_MODE = "create_mode"
     }
 }

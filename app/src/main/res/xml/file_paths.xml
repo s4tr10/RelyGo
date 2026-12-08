@@ -3,6 +3,9 @@
     <cache-path
         name="mentor_photos"
         path="mentor_photos/" />
+    <files-path
+        name="mentor_photos_files"
+        path="mentor_photos/" />
     <cache-path
         name="avatar_temp"
         path="avatar_temp/" />

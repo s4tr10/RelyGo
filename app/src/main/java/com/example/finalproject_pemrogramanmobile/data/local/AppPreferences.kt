@@ -13,7 +13,6 @@ import com.example.finalproject_pemrogramanmobile.data.model.PointsRules
 import com.example.finalproject_pemrogramanmobile.data.model.SafetyTriage
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -27,6 +26,7 @@ sealed class AuthResult {
 enum class AuthErrorReason {
     EMPTY_NICKNAME,
     EMPTY_USERNAME,
+    INVALID_USERNAME,
     SHORT_PASSWORD,
     WRONG_CREDENTIALS,
     USER_EXISTS
@@ -153,29 +153,38 @@ class AppPreferences(context: Context) {
     }
 
     fun createAccount(nicknameInput: String, usernameInput: String, passwordInput: String): AuthResult {
-        val cleanNick = nicknameInput.trim()
-        val cleanUser = usernameInput.trim().lowercase()
+        val cleanNick = nicknameInput.trim().take(48)
+        val cleanUser = usernameInput.trim().lowercase(Locale.US)
         if (cleanNick.isEmpty()) return AuthResult.Error(AuthErrorReason.EMPTY_NICKNAME)
         if (cleanUser.isEmpty()) return AuthResult.Error(AuthErrorReason.EMPTY_USERNAME)
-        if (passwordInput.length < 4) return AuthResult.Error(AuthErrorReason.SHORT_PASSWORD)
+        if (!AccountScopeHelper.isValidUsername(cleanUser)) {
+            return AuthResult.Error(AuthErrorReason.INVALID_USERNAME)
+        }
+        if (passwordInput.trim().length < 4) return AuthResult.Error(AuthErrorReason.SHORT_PASSWORD)
 
+        val newScope = AccountScopeHelper.normalizeScope(isGuest = false, currentUsername = cleanUser)
         val accounts = readAccountsArray()
         for (i in 0 until accounts.length()) {
             val obj = accounts.optJSONObject(i) ?: continue
-            if (obj.optString("username") == cleanUser) {
+            val existingUser = obj.optString("username").lowercase(Locale.US)
+            val existingScope = AccountScopeHelper.normalizeScope(isGuest = false, currentUsername = existingUser)
+            if (existingUser == cleanUser || existingScope == newScope) {
                 return AuthResult.Error(AuthErrorReason.USER_EXISTS)
             }
         }
 
-        val salt = UUID.randomUUID().toString().take(8)
+        val salt = PasswordHashHelper.generateSalt()
         val newAccount = JSONObject().apply {
             put("username", cleanUser)
             put("nickname", cleanNick)
             put("salt", salt)
-            put("passwordHash", hashPassword(salt, passwordInput))
+            put("passwordHash", PasswordHashHelper.hashPassword(salt, passwordInput))
         }
         accounts.put(newAccount)
-        prefs.edit().putString(KEY_ACCOUNTS_JSON, accounts.toString()).apply()
+        prefs.edit()
+            .putString(KEY_ACCOUNTS_JSON, accounts.toString())
+            .putBoolean(KEY_LEGACY_MIGRATED, true)
+            .apply()
 
         currentUsername = cleanUser
         nickname = cleanNick
@@ -186,17 +195,23 @@ class AppPreferences(context: Context) {
     }
 
     fun signIn(usernameInput: String, passwordInput: String): AuthResult {
-        val cleanUser = usernameInput.trim().lowercase()
+        val cleanUser = usernameInput.trim().lowercase(Locale.US)
         if (cleanUser.isEmpty()) return AuthResult.Error(AuthErrorReason.EMPTY_USERNAME)
-        if (passwordInput.length < 4) return AuthResult.Error(AuthErrorReason.SHORT_PASSWORD)
+        if (passwordInput.trim().length < 4) return AuthResult.Error(AuthErrorReason.SHORT_PASSWORD)
 
         val accounts = readAccountsArray()
         for (i in 0 until accounts.length()) {
             val obj = accounts.optJSONObject(i) ?: continue
-            if (obj.optString("username") == cleanUser) {
+            if (obj.optString("username").lowercase(Locale.US) == cleanUser) {
                 val salt = obj.optString("salt")
                 val expectedHash = obj.optString("passwordHash")
-                if (hashPassword(salt, passwordInput) == expectedHash) {
+                if (PasswordHashHelper.verifyPassword(salt, passwordInput, expectedHash)) {
+                    if (PasswordHashHelper.needsUpgrade(expectedHash)) {
+                        val upgradedSalt = PasswordHashHelper.generateSalt()
+                        obj.put("salt", upgradedSalt)
+                        obj.put("passwordHash", PasswordHashHelper.hashPassword(upgradedSalt, passwordInput))
+                        prefs.edit().putString(KEY_ACCOUNTS_JSON, accounts.toString()).apply()
+                    }
                     currentUsername = cleanUser
                     nickname = obj.optString("nickname", cleanUser)
                     avatarPhotoPath = obj.optString("avatarPath", "")
@@ -216,6 +231,7 @@ class AppPreferences(context: Context) {
         avatarPhotoPath = ""
         isGuest = true
         isLoggedIn = true
+        prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, true).apply()
     }
 
     fun logout() {
@@ -500,12 +516,6 @@ class AppPreferences(context: Context) {
     private fun readAccountsArray(): JSONArray {
         val raw = prefs.getString(KEY_ACCOUNTS_JSON, "[]") ?: "[]"
         return runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
-    }
-
-    private fun hashPassword(salt: String, password: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest("$salt:$password".toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
     }
 
     companion object {

@@ -186,6 +186,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushFragment(fragment: Fragment, backStackName: String) {
+        if (supportFragmentManager.isStateSaved) return
+        val backCount = supportFragmentManager.backStackEntryCount
+        if (backCount > 0 &&
+            supportFragmentManager.getBackStackEntryAt(backCount - 1).name == backStackName
+        ) {
+            return
+        }
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(
                 R.anim.apple_slide_in_right,
@@ -200,7 +207,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun openLanguageSelect() {
-        showRootOnboarding(LanguageSelectFragment())
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        if (current is AuthFragment) {
+            pushFragment(LanguageSelectFragment(), "language_select")
+        } else {
+            showRootOnboarding(LanguageSelectFragment())
+        }
     }
 
     fun onLanguageChosen(language: AppLanguage) {
@@ -208,11 +220,10 @@ class MainActivity : AppCompatActivity() {
         prefs.language = language
         prefs.hasSelectedLanguage = true
         LocaleHelper.applyAppLanguage(language)
+        showRootOnboarding(AuthFragment())
         if (changed) {
             recreate()
-            return
         }
-        showRootOnboarding(AuthFragment())
     }
 
     fun onAuthCompleted() {

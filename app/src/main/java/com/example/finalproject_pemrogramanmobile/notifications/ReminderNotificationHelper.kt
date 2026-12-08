@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
 import com.example.finalproject_pemrogramanmobile.data.local.AppPreferences
+import com.example.finalproject_pemrogramanmobile.data.local.LocaleHelper
 import com.example.finalproject_pemrogramanmobile.data.model.MaintenanceReminder
 
 object ReminderNotificationHelper {
@@ -28,15 +29,15 @@ object ReminderNotificationHelper {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val appCtx = context.applicationContext
+        val localizedCtx = LocaleHelper.wrapContext(appCtx, AppPreferences(appCtx).language)
         val manager = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            appCtx.getString(R.string.reminder_channel_name),
+            localizedCtx.getString(R.string.reminder_channel_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = appCtx.getString(R.string.reminder_channel_desc)
+            description = localizedCtx.getString(R.string.reminder_channel_desc)
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
@@ -48,6 +49,12 @@ object ReminderNotificationHelper {
             context,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.applicationContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return alarmManager.canScheduleExactAlarms()
     }
 
     @SuppressLint("MissingPermission")
@@ -75,16 +82,9 @@ object ReminderNotificationHelper {
                         pendingIntent
                     )
                 } else {
-                    val showIntent = PendingIntent.getActivity(
-                        appCtx,
-                        requestCodeFor(reminder.id),
-                        Intent(appCtx, MainActivity::class.java).apply {
-                            putExtra(EXTRA_OPEN_REMINDERS, true)
-                        },
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                    alarmManager.setAlarmClock(
-                        AlarmManager.AlarmClockInfo(triggerAt, showIntent),
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAt,
                         pendingIntent
                     )
                 }
@@ -142,11 +142,12 @@ object ReminderNotificationHelper {
         note: String
     ) {
         val appCtx = context.applicationContext
+        val localizedCtx = LocaleHelper.wrapContext(appCtx, AppPreferences(appCtx).language)
         ensureChannel(appCtx)
         if (!hasNotificationPermission(appCtx)) return
 
         val bodyText = note.trim().ifEmpty {
-            appCtx.getString(R.string.reminder_notif_default_body)
+            localizedCtx.getString(R.string.reminder_notif_default_body)
         }
 
         val tapIntent = Intent(appCtx, MainActivity::class.java).apply {
@@ -164,7 +165,7 @@ object ReminderNotificationHelper {
 
         val notification = NotificationCompat.Builder(appCtx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bell)
-            .setContentTitle(title.ifBlank { appCtx.getString(R.string.profile_reminders_heading) })
+            .setContentTitle(title.ifBlank { localizedCtx.getString(R.string.profile_reminders_heading) })
             .setContentText(bodyText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(bodyText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

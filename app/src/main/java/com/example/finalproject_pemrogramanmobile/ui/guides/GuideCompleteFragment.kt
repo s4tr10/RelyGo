@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
@@ -32,13 +33,16 @@ class GuideCompleteFragment : Fragment() {
     private var _binding: FragmentGuideCompleteBinding? = null
     private val binding get() = _binding!!
 
-    private var pendingReminderSave: (() -> Unit)? = null
+    private var completionProcessed = false
+    private var awardedPointsCached = 0
+    private var reminderAlreadySaved = false
+    private var pendingReminderSaveAfterPerm = false
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        val action = pendingReminderSave
-        pendingReminderSave = null
+        val shouldSave = pendingReminderSaveAfterPerm
+        pendingReminderSaveAfterPerm = false
         if (!granted && isAdded) {
             Toast.makeText(
                 requireContext(),
@@ -46,8 +50,21 @@ class GuideCompleteFragment : Fragment() {
                 Toast.LENGTH_SHORT
             ).show()
         }
-        if (isAdded && _binding != null) {
-            action?.invoke()
+        if (shouldSave && !reminderAlreadySaved && isAdded && _binding != null) {
+            val act = activity as? MainActivity ?: return@registerForActivityResult
+            val guideId = arguments?.getString(ARG_GUIDE_ID).orEmpty()
+            val guide = GuideRepository.getById(guideId) ?: return@registerForActivityResult
+            saveGuideReminder(act, guide, act.prefs.language)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            completionProcessed = savedInstanceState.getBoolean(KEY_COMPLETION_PROCESSED, false)
+            awardedPointsCached = savedInstanceState.getInt(KEY_AWARDED_POINTS, 0)
+            reminderAlreadySaved = savedInstanceState.getBoolean(KEY_REMINDER_SAVED, false)
+            pendingReminderSaveAfterPerm = savedInstanceState.getBoolean(KEY_PENDING_REMINDER_PERM, false)
         }
     }
 
@@ -68,24 +85,39 @@ class GuideCompleteFragment : Fragment() {
         val lang = act.prefs.language
         val name = act.prefs.nickname.ifBlank { getString(R.string.guest_default_name) }
 
-        val prevTotal = act.prefs.relyPoints
-        val isFirstCompletion = !act.prefs.isGuideCompleted(guide.id)
-        val guideTitle = guide.title(lang)
-        val awardedPts = if (isFirstCompletion) {
-            act.prefs.awardPoints(
-                type = PointActionType.GUIDE_COMPLETE_FIRST,
-                dedupKey = "guide_${guide.id}",
-                label = getString(R.string.points_reason_guide_fmt, guideTitle)
-            )
-        } else {
-            act.prefs.awardPoints(
-                type = PointActionType.GUIDE_PRACTICE,
-                dedupKey = "guide_practice_${guide.id}",
-                label = getString(R.string.points_reason_guide_fmt, guideTitle)
-            )
-        }
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    act.returnToGuidesHome()
+                }
+            }
+        )
 
-        act.prefs.markGuideCompleted(guide.id, guideTitle)
+        val prevTotal = act.prefs.relyPoints
+        val guideTitle = guide.title(lang)
+        val awardedPts = if (!completionProcessed) {
+            val isFirstCompletion = !act.prefs.isGuideCompleted(guide.id)
+            val earned = if (isFirstCompletion) {
+                act.prefs.awardPoints(
+                    type = PointActionType.GUIDE_COMPLETE_FIRST,
+                    dedupKey = "guide_${guide.id}",
+                    label = getString(R.string.points_reason_guide_fmt, guideTitle)
+                )
+            } else {
+                act.prefs.awardPoints(
+                    type = PointActionType.GUIDE_PRACTICE,
+                    dedupKey = "guide_practice_${guide.id}",
+                    label = getString(R.string.points_reason_guide_fmt, guideTitle)
+                )
+            }
+            act.prefs.markGuideCompleted(guide.id, guideTitle)
+            completionProcessed = true
+            awardedPointsCached = earned
+            earned
+        } else {
+            awardedPointsCached
+        }
 
         if (awardedPts > 0) {
             binding.tvCompletePointsBadge.text = getString(R.string.points_earned_badge, awardedPts)
@@ -100,24 +132,20 @@ class GuideCompleteFragment : Fragment() {
             fromValue = prevTotal.coerceAtMost(updatedTotal),
             hidden = false
         )
-        val rankRes = when (PointsRules.rankTier(updatedTotal)) {
-            3 -> R.string.rank_goto
-            2 -> R.string.rank_reliable
-            1 -> R.string.rank_handy
-            else -> R.string.rank_starter
-        }
-        binding.tvCompleteRankPill.setText(rankRes)
+        renderRank(updatedTotal)
 
-        binding.celebrationBurst.playBurst()
-        if (!AppleMotion.isReducedMotion(requireContext())) {
-            binding.ivCompleteBadge.scaleX = 0.72f
-            binding.ivCompleteBadge.scaleY = 0.72f
-            binding.ivCompleteBadge.animate()
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(380L)
-                .setInterpolator(OvershootInterpolator(1.35f))
-                .start()
+        if (savedInstanceState == null) {
+            binding.celebrationBurst.playBurst()
+            if (!AppleMotion.isReducedMotion(requireContext())) {
+                binding.ivCompleteBadge.scaleX = 0.72f
+                binding.ivCompleteBadge.scaleY = 0.72f
+                binding.ivCompleteBadge.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(380L)
+                    .setInterpolator(OvershootInterpolator(1.35f))
+                    .start()
+            }
         }
 
         binding.tvCompleteHeading.text = getString(R.string.complete_heading, name)
@@ -125,15 +153,23 @@ class GuideCompleteFragment : Fragment() {
 
         if (guide.supportsReminder) {
             binding.btnSaveReminder.visibility = View.VISIBLE
-            binding.btnSaveReminder.attachApplePress(scaleDown = 0.98f)
-            binding.btnSaveReminder.setOnClickListener {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    !ReminderNotificationHelper.hasNotificationPermission(requireContext())
-                ) {
-                    pendingReminderSave = { saveGuideReminder(act, guide, lang) }
-                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    saveGuideReminder(act, guide, lang)
+            if (reminderAlreadySaved) {
+                binding.btnSaveReminder.isEnabled = false
+                binding.btnSaveReminder.setText(R.string.complete_reminder_saved)
+            } else {
+                binding.btnSaveReminder.isEnabled = true
+                binding.btnSaveReminder.setText(R.string.complete_reminder_btn)
+                binding.btnSaveReminder.attachApplePress(scaleDown = 0.98f)
+                binding.btnSaveReminder.setOnClickListener {
+                    if (reminderAlreadySaved) return@setOnClickListener
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        !ReminderNotificationHelper.hasNotificationPermission(requireContext())
+                    ) {
+                        pendingReminderSaveAfterPerm = true
+                        notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        saveGuideReminder(act, guide, lang)
+                    }
                 }
             }
         }
@@ -143,16 +179,28 @@ class GuideCompleteFragment : Fragment() {
             act.returnToGuidesHome()
         }
 
-        animateStaggerEntrance(
-            binding.tvCompleteHeading,
-            binding.tvCompletePraise,
-            binding.cardCompleteSummary,
-            binding.btnCompleteDone
-        )
+        if (savedInstanceState == null) {
+            animateStaggerEntrance(
+                binding.tvCompleteHeading,
+                binding.tvCompletePraise,
+                binding.cardCompleteSummary,
+                binding.btnCompleteDone
+            )
+        }
+    }
+
+    private fun renderRank(points: Int) {
+        val rankRes = when (PointsRules.rankTier(points)) {
+            3 -> R.string.rank_goto
+            2 -> R.string.rank_reliable
+            1 -> R.string.rank_handy
+            else -> R.string.rank_starter
+        }
+        binding.tvCompleteRankPill.setText(rankRes)
     }
 
     private fun saveGuideReminder(act: MainActivity, guide: GuideItem, lang: AppLanguage) {
-        if (!isAdded || _binding == null) return
+        if (!isAdded || _binding == null || reminderAlreadySaved) return
         val nextWeek = Calendar.getInstance().apply {
             add(Calendar.DAY_OF_YEAR, 7)
             set(Calendar.HOUR_OF_DAY, 9)
@@ -166,11 +214,21 @@ class GuideCompleteFragment : Fragment() {
             scheduledAtMillis = nextWeek
         )
         ReminderNotificationHelper.scheduleReminder(requireContext(), saved)
+        val beforeReminderPts = act.prefs.relyPoints
         act.prefs.awardPoints(
             type = PointActionType.REMINDER_SAVED,
             dedupKey = "reminder_save",
             label = getString(R.string.points_reason_reminder)
         )
+        val afterReminderPts = act.prefs.relyPoints
+        reminderAlreadySaved = true
+        binding.tvCompleteTotalPoints.animatePointsCount(
+            targetValue = afterReminderPts,
+            fromValue = beforeReminderPts.coerceAtMost(afterReminderPts),
+            hidden = false
+        )
+        renderRank(afterReminderPts)
+
         binding.btnSaveReminder.isEnabled = false
         binding.btnSaveReminder.setText(R.string.complete_reminder_saved)
         if (ReminderNotificationHelper.hasNotificationPermission(requireContext())) {
@@ -183,6 +241,14 @@ class GuideCompleteFragment : Fragment() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_COMPLETION_PROCESSED, completionProcessed)
+        outState.putInt(KEY_AWARDED_POINTS, awardedPointsCached)
+        outState.putBoolean(KEY_REMINDER_SAVED, reminderAlreadySaved)
+        outState.putBoolean(KEY_PENDING_REMINDER_PERM, pendingReminderSaveAfterPerm)
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -190,6 +256,10 @@ class GuideCompleteFragment : Fragment() {
 
     companion object {
         private const val ARG_GUIDE_ID = "guide_id"
+        private const val KEY_COMPLETION_PROCESSED = "completion_processed"
+        private const val KEY_AWARDED_POINTS = "awarded_points"
+        private const val KEY_REMINDER_SAVED = "reminder_saved"
+        private const val KEY_PENDING_REMINDER_PERM = "pending_reminder_perm"
         fun newInstance(guideId: String): GuideCompleteFragment {
             return GuideCompleteFragment().apply {
                 arguments = Bundle().apply { putString(ARG_GUIDE_ID, guideId) }

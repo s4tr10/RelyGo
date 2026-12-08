@@ -1,9 +1,13 @@
 package com.example.finalproject_pemrogramanmobile
 
 import com.example.finalproject_pemrogramanmobile.data.local.AccountScopeHelper
+import com.example.finalproject_pemrogramanmobile.data.local.PasswordHashHelper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.MessageDigest
 
 class AccountScopeTest {
 
@@ -11,6 +15,38 @@ class AccountScopeTest {
     fun registeredUserScopeIsTrimmedLowercasedAndSanitized() {
         assertEquals("user_satrio_1", AccountScopeHelper.normalizeScope(false, "  Satrio 1 "))
         assertEquals("user_budi.wijaya", AccountScopeHelper.normalizeScope(false, "Budi.Wijaya"))
+    }
+
+    @Test
+    fun usernameValidationPreventsPunctuationScopeCollisions() {
+        assertTrue(AccountScopeHelper.isValidUsername("satrio.dev-1"))
+        assertTrue(AccountScopeHelper.isValidUsername("  Satrio_01 "))
+        assertFalse(AccountScopeHelper.isValidUsername("ab"))
+        assertFalse(AccountScopeHelper.isValidUsername("john doe"))
+        assertFalse(AccountScopeHelper.isValidUsername("alex@1"))
+        assertFalse(AccountScopeHelper.isValidUsername("alex#1"))
+    }
+
+    @Test
+    fun pbkdf2PasswordHashingVerifiesCorrectlyAndSupportsLegacyUpgrade() {
+        val saltA = PasswordHashHelper.generateSalt()
+        val saltB = PasswordHashHelper.generateSalt()
+        assertNotEquals(saltA, saltB)
+
+        val hash = PasswordHashHelper.hashPassword(saltA, "RelyGo!2026")
+        assertTrue(hash.startsWith("pbkdf2_sha256:65536:"))
+        assertFalse(PasswordHashHelper.needsUpgrade(hash))
+        assertTrue(PasswordHashHelper.verifyPassword(saltA, "RelyGo!2026", hash))
+        assertFalse(PasswordHashHelper.verifyPassword(saltA, "wrongpass", hash))
+        assertFalse(PasswordHashHelper.verifyPassword(saltB, "RelyGo!2026", hash))
+
+        val legacySalt = "abcd1234"
+        val legacyDigest = MessageDigest.getInstance("SHA-256")
+            .digest("$legacySalt:secret99".toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        assertTrue(PasswordHashHelper.needsUpgrade(legacyDigest))
+        assertTrue(PasswordHashHelper.verifyPassword(legacySalt, "secret99", legacyDigest))
+        assertFalse(PasswordHashHelper.verifyPassword(legacySalt, "wrong", legacyDigest))
     }
 
     @Test

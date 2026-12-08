@@ -394,4 +394,10 @@
     <string name="step_zoom_hint">Cubit atau ketuk dua kali untuk memperbesar</string>
     <string name="step_zoom_reset">Atur ulang</string>
     <string name="cd_step_visual_zoom">Ilustrasi langkah: %1$s. Ketuk untuk memperbesar.</string>
+
+    <!-- Package 1 Stability & Safety -->
+    <string name="auth_error_invalid_username">Username harus 3 sampai 32 karakter dan hanya boleh memakai huruf, angka, titik, garis bawah, atau tanda hubung.</string>
+    <string name="mentor_camera_denied">Izin kamera dibutuhkan untuk memotret. Kamu masih bisa memilih foto dari Galeri.</string>
+    <string name="mentor_photo_unavailable">Foto gagal dibuka. Coba pilih gambar yang lain.</string>
+    <string name="nearby_no_maps_app">Belum ada aplikasi peta atau peramban untuk membuka rute.</string>
 </resources>

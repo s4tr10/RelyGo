@@ -30,7 +30,12 @@ class LanguageSelectFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val act = requireActivity() as MainActivity
-        selectedLanguage = act.prefs.language
+        val savedTag = savedInstanceState?.getString(KEY_SELECTED_LANG)
+        selectedLanguage = if (savedTag != null) {
+            AppLanguage.fromTag(savedTag)
+        } else {
+            act.prefs.language
+        }
         renderSelection()
 
         binding.cardEnglish.attachApplePress(scaleDown = 0.97f)
@@ -74,8 +79,17 @@ class LanguageSelectFragment : Fragment() {
         binding.btnContinue.text = if (isEn) "Continue" else "Lanjut"
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SELECTED_LANG, selectedLanguage.tag)
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val KEY_SELECTED_LANG = "selected_lang"
     }
 }
