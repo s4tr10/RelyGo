@@ -60,8 +60,12 @@ class WaveControlFragment : Fragment() {
         }
 
         val statusRes = when {
+            (engine.hasProximitySensor() || engine.hasLightSensor()) && engine.hasAccelerometerSensor() ->
+                R.string.wave_sensors_both
+            engine.hasProximitySensor() && engine.hasLightSensor() -> R.string.wave_sensors_both
             engine.hasProximitySensor() -> R.string.wave_sensors_prox
             engine.hasLightSensor() -> R.string.wave_sensors_light
+            engine.hasAccelerometerSensor() -> R.string.wave_sensors_shake
             else -> R.string.tool_sensor_unavailable
         }
         binding.tvWaveSensorStatus.setText(statusRes)

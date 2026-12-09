@@ -153,7 +153,7 @@
     <string name="sound_privacy_note">Pengukur langsung saja. RelyGo tidak pernah menyimpan atau mengunggah audio mikrofon.</string>
 
     <!-- Tool: Wave Control -->
-    <string name="wave_test_area">Lambaikan tangan 2 sampai 5 cm di atas bagian atas layar untuk tes.</string>
+    <string name="wave_test_area">Lambaikan tangan 2 sampai 5 cm di atas bagian atas layar, atau goyang ringan HP saat ruangan gelap untuk tes.</string>
     <string name="wave_last_event_none">Menunggu lambaian atau tahan...</string>
     <string name="wave_last_next">Lambaian cepat terdeteksi: pemicu Lanjut berfungsi.</string>
     <string name="wave_last_repeat">Tahan 1,5 detik terdeteksi: pemicu Ulangi berfungsi.</string>
@@ -324,9 +324,10 @@
     <string name="complete_total_label">Total Poin RelyGo</string>
 
     <!-- QA Fixes: Wave, Notifications & Profile Photo -->
-    <string name="wave_sensors_both">Sensor Jarak + Cahaya</string>
+    <string name="wave_sensors_both">Sensor Jarak + Cahaya Redup + Goyang Ringan</string>
     <string name="wave_sensors_prox">Sensor Jarak Dekat</string>
     <string name="wave_sensors_light">Sensor Bayangan Cahaya</string>
+    <string name="wave_sensors_shake">Sensor Goyang Ringan</string>
     <string name="wave_hand_detected">Tangan terdeteksi, angkat untuk Lanjut atau tahan 1,1 dtk untuk Ulangi...</string>
     <string name="wave_last_next_count">Lambaian #%1$d: Pemicu Lanjut aktif</string>
     <string name="wave_last_repeat_count">Lambaian #%1$d: Pemicu Ulangi aktif</string>
@@ -417,4 +418,20 @@
     <string name="reminder_toast_updated">Pengingat diperbarui untuk %1$s</string>
     <string name="reminder_toast_test_sent">Notifikasi uji coba dikirim.</string>
     <string name="slope_road_calibrated_warn">Titik nol kustom aktif. Reset untuk kemiringan jalan asli.</string>
+    <string name="step_light_offer_title">Nyalakan Lampu Kerja?</string>
+    <string name="step_light_offer_step_body">Langkah ini sering berada di area redup atau sempit. Nyalakan senter sekarang supaya lebih jelas?</string>
+    <string name="step_light_offer_dark_body">Area sekitar terlihat gelap (%1$d lux). Nyalakan senter sekarang supaya langkah tetap jelas?</string>
+    <string name="step_light_offer_wave_hint">Lambaikan 1x atau goyang ringan: Nyalakan  |  Tahan 1 dtk: Nanti</string>
+    <string name="step_light_offer_wave_near">Tangan terdeteksi: angkat untuk Nyalakan, atau tahan 1 dtk untuk Nanti...</string>
+    <string name="step_light_offer_dismiss">Nanti Saja</string>
+    <string name="step_light_offer_turned_on_tts">Lampu kerja dinyalakan.</string>
+    <string name="step_light_step_banner_text">Butuh cahaya tambahan di langkah ini? Nyalakan lampu kerja langsung di sini.</string>
+    <string name="settings_step_voice_title">Suara pembaca langkah</string>
+    <string name="settings_step_voice_desc">Bacakan instruksi otomatis saat berpindah langkah bebas sentuh. Matikan jika ingin tetap hening.</string>
+    <string name="cd_step_voice_toggle">Ubah status suara pembaca langkah</string>
+    <string name="cd_step_voice_mute">Matikan suara pembaca langkah</string>
+    <string name="cd_step_voice_unmute">Aktifkan suara pembaca langkah</string>
+    <string name="cd_step_quick_torch">Matikan lampu kerja</string>
+    <string name="step_voice_enabled_toast">Suara pembaca langkah diaktifkan.</string>
+    <string name="step_voice_muted_toast">Suara pembaca langkah dimatikan.</string>
 </resources>

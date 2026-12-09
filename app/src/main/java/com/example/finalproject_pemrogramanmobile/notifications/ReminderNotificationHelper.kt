@@ -74,22 +74,14 @@ object ReminderNotificationHelper {
         )
 
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerAt,
-                        pendingIntent
-                    )
-                } else {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerAt,
-                        pendingIntent
-                    )
-                }
+            if (canScheduleExactAlarms(appCtx)) {
+                val showPending = buildOpenRemindersPendingIntent(appCtx, reminder.id)
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAt, showPending),
+                    pendingIntent
+                )
             } else {
-                alarmManager.setExactAndAllowWhileIdle(
+                alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAt,
                     pendingIntent
@@ -150,18 +142,7 @@ object ReminderNotificationHelper {
             localizedCtx.getString(R.string.reminder_notif_default_body)
         }
 
-        val tapIntent = Intent(appCtx, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_OPEN_REMINDERS, true)
-        }
-        val tapPending = PendingIntent.getActivity(
-            appCtx,
-            requestCodeFor(reminderId),
-            tapIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val tapPending = buildOpenRemindersPendingIntent(appCtx, reminderId)
 
         val notification = NotificationCompat.Builder(appCtx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bell)
@@ -176,6 +157,24 @@ object ReminderNotificationHelper {
 
         val manager = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(requestCodeFor(reminderId), notification)
+    }
+
+    private fun buildOpenRemindersPendingIntent(
+        context: Context,
+        reminderId: String
+    ): PendingIntent {
+        val tapIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_REMINDERS, true)
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCodeFor(reminderId),
+            tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun buildAlarmPendingIntent(

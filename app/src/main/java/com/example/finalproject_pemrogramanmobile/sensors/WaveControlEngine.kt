@@ -14,6 +14,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
+import kotlin.math.sqrt
+
 enum class WaveAction {
     NONE,
     NEXT,
@@ -28,7 +30,12 @@ class WaveGestureDetector(
     private val minWaveMs: Long = 45L,
     private val holdMs: Long = 1100L,
     private val cooldownMs: Long = 650L,
-    private val lightShadowEnabled: Boolean = true
+    private val lightShadowEnabled: Boolean = true,
+    private val shakeEnabled: Boolean = true,
+    private val shakeLinearThreshold: Float = 10.5f,
+    private val shakeMinGapMs: Long = 95L,
+    private val shakeMaxWindowMs: Long = 420L,
+    private val shakeCooldownMs: Long = 1300L
 ) {
     private var proxNear = false
     private var lightNear = false
@@ -40,6 +47,17 @@ class WaveGestureDetector(
     private var nearStartMs = 0L
     private var lastTriggerMs = -cooldownMs
     private var holdAlreadyFired = false
+
+    private var gravityInitialized = false
+    private var gx = 0f
+    private var gy = 0f
+    private var gz = 0f
+    private var lastShakePeakMs = -10_000L
+    private var lastShakeX = 0f
+    private var lastShakeY = 0f
+    private var lastShakeZ = 0f
+    private var shakePeakCount = 0
+    private var lastShakeTriggerMs = -shakeCooldownMs
 
     fun isActiveNear(): Boolean = combinedNear
 
@@ -53,6 +71,16 @@ class WaveGestureDetector(
         nearStartMs = 0L
         lastTriggerMs = -cooldownMs
         holdAlreadyFired = false
+        gravityInitialized = false
+        gx = 0f
+        gy = 0f
+        gz = 0f
+        lastShakePeakMs = -10_000L
+        lastShakeX = 0f
+        lastShakeY = 0f
+        lastShakeZ = 0f
+        shakePeakCount = 0
+        lastShakeTriggerMs = -shakeCooldownMs
     }
 
     fun onProximitySample(distance: Float, maxRange: Float, nowMs: Long): WaveAction {
@@ -72,9 +100,10 @@ class WaveGestureDetector(
         }
 
         if (!lightNear) {
-            if (baselineLux >= 15f &&
-                cleanLux <= baselineLux * 0.45f &&
-                (baselineLux - cleanLux) >= 12f
+            val requiredDrop = (baselineLux * 0.35f).coerceAtLeast(1.2f)
+            if (baselineLux >= 1.5f &&
+                cleanLux <= baselineLux * 0.62f &&
+                (baselineLux - cleanLux) >= requiredDrop
             ) {
                 lightNear = true
                 lightNearStartMs = nowMs
@@ -101,6 +130,52 @@ class WaveGestureDetector(
             }
             return WaveAction.NONE
         }
+    }
+
+    fun onAccelerometerSample(ax: Float, ay: Float, az: Float, nowMs: Long): WaveAction {
+        if (!shakeEnabled) return WaveAction.NONE
+        if (!gravityInitialized) {
+            gx = ax
+            gy = ay
+            gz = az
+            gravityInitialized = true
+            return WaveAction.NONE
+        }
+        gx = 0.92f * gx + 0.08f * ax
+        gy = 0.92f * gy + 0.08f * ay
+        gz = 0.92f * gz + 0.08f * az
+
+        val lx = ax - gx
+        val ly = ay - gy
+        val lz = az - gz
+        val linearMag = sqrt(lx * lx + ly * ly + lz * lz)
+        if (linearMag < shakeLinearThreshold) return WaveAction.NONE
+        if (nowMs - lastShakeTriggerMs < shakeCooldownMs || nowMs - lastTriggerMs < cooldownMs) {
+            return WaveAction.NONE
+        }
+        if (shakePeakCount == 0 || nowMs - lastShakePeakMs > shakeMaxWindowMs) {
+            shakePeakCount = 1
+            lastShakePeakMs = nowMs
+            lastShakeX = lx
+            lastShakeY = ly
+            lastShakeZ = lz
+            return WaveAction.NONE
+        }
+        if (nowMs - lastShakePeakMs >= shakeMinGapMs) {
+            val dot = lastShakeX * lx + lastShakeY * ly + lastShakeZ * lz
+            if (dot < 0f) {
+                shakePeakCount = 0
+                lastShakePeakMs = -10_000L
+                lastShakeTriggerMs = nowMs
+                lastTriggerMs = nowMs
+                return WaveAction.NEXT
+            }
+            lastShakePeakMs = nowMs
+            lastShakeX = lx
+            lastShakeY = ly
+            lastShakeZ = lz
+        }
+        return WaveAction.NONE
     }
 
     fun checkHoldElapsed(nowMs: Long): WaveAction {
@@ -154,9 +229,10 @@ class WaveControlEngine(context: Context) : SensorEventListener {
     private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val proximitySensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)
     private val lightSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
+    private val accelerometerSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val detector = WaveGestureDetector(lightShadowEnabled = (proximitySensor == null))
+    private val detector = WaveGestureDetector(lightShadowEnabled = true)
 
     private var onWaveNext: (() -> Unit)? = null
     private var onHoldRepeat: (() -> Unit)? = null
@@ -171,9 +247,10 @@ class WaveControlEngine(context: Context) : SensorEventListener {
         }
     }
 
-    fun isSupported(): Boolean = proximitySensor != null || lightSensor != null
+    fun isSupported(): Boolean = proximitySensor != null || lightSensor != null || accelerometerSensor != null
     fun hasProximitySensor(): Boolean = proximitySensor != null
     fun hasLightSensor(): Boolean = lightSensor != null
+    fun hasAccelerometerSensor(): Boolean = accelerometerSensor != null
     fun usesLightFallbackOnly(): Boolean = proximitySensor == null && lightSensor != null
 
     fun start(
@@ -188,13 +265,14 @@ class WaveControlEngine(context: Context) : SensorEventListener {
         wasNearUi = false
         mainHandler.removeCallbacks(holdRunnable)
 
-        val prox = proximitySensor
-        if (prox != null) {
-            sensorManager.registerListener(this, prox, SensorManager.SENSOR_DELAY_FASTEST)
-        } else {
-            lightSensor?.let {
-                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
-            }
+        proximitySensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_FASTEST)
+        }
+        lightSensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+        }
+        accelerometerSensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
         }
     }
 
@@ -208,6 +286,12 @@ class WaveControlEngine(context: Context) : SensorEventListener {
         onNearStateChanged = null
     }
 
+    fun resetGestureState() {
+        mainHandler.removeCallbacks(holdRunnable)
+        detector.reset()
+        wasNearUi = false
+    }
+
     override fun onSensorChanged(event: SensorEvent) {
         val now = SystemClock.elapsedRealtime()
         val action = when (event.sensor.type) {
@@ -218,6 +302,12 @@ class WaveControlEngine(context: Context) : SensorEventListener {
             )
             Sensor.TYPE_LIGHT -> detector.onLightSample(
                 lux = event.values[0],
+                nowMs = now
+            )
+            Sensor.TYPE_ACCELEROMETER -> detector.onAccelerometerSample(
+                ax = event.values[0],
+                ay = event.values[1],
+                az = event.values[2],
                 nowMs = now
             )
             else -> return

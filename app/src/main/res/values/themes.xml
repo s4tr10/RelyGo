@@ -91,7 +91,7 @@
     </style>
 
     <style name="Widget.RelyGo.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/rely_bg_surface_muted</item>
+        <item name="android:color">@color/rely_nav_indicator</item>
     </style>
 
     <style name="ThemeOverlay.RelyGo.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">

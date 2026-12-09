@@ -31,8 +31,10 @@ data class GuideStep(
     val toolType: SensorToolType? = null,
     val toolActionLabelEn: String? = null,
     val toolActionLabelId: String? = null,
-    val slopeMode: SlopeToolMode? = null
+    val slopeMode: SlopeToolMode? = null,
+    val needsWorkLight: Boolean = false
 ) {
+    fun requiresWorkLight(): Boolean = needsWorkLight || toolType == SensorToolType.WORK_LIGHT
     fun title(lang: AppLanguage): String = if (lang == AppLanguage.INDONESIAN) titleId else titleEn
     fun instruction(lang: AppLanguage): String = if (lang == AppLanguage.INDONESIAN) instructionId else instructionEn
     fun tip(lang: AppLanguage): String = if (lang == AppLanguage.INDONESIAN) tipId else tipEn

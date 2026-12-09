@@ -238,10 +238,10 @@ class NearbyPlacesParserTest {
     @Test
     fun buildsDarkModeMapHtmlWithNightCanvasAndTileFilter() {
         val html = NearbyMapHelper.buildMapHtml(-6.2000, 106.8166, emptyList(), darkMode = true)
-        assertTrue(html.contains("#121417"))
+        assertTrue(html.contains("#151C32"))
         assertTrue(html.contains("body.dark #tiles"))
         assertTrue(html.contains("<body class=\"dark\">"))
-        assertTrue(html.contains("#3898FF"))
+        assertTrue(html.contains("#8199D5"))
         assertFalse(html.contains("cartocdn"))
     }
 

@@ -1,5 +1,9 @@
 package com.example.finalproject_pemrogramanmobile.ui.common
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -7,6 +11,7 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.TextView
@@ -145,5 +150,156 @@ object AppleMotion {
             .setDuration(280L)
             .setInterpolator(OvershootInterpolator(1.05f))
             .start()
+    }
+
+    fun playBouncyLaunchSplash(
+        overlay: View,
+        logo: View,
+        onExitStart: () -> Unit,
+        onFinished: () -> Unit
+    ): Animator {
+        overlay.visibility = View.VISIBLE
+        overlay.alpha = 1f
+        overlay.isClickable = true
+        overlay.isFocusable = true
+
+        if (isReducedMotion(overlay.context)) {
+            logo.scaleX = 1f
+            logo.scaleY = 1f
+            logo.translationY = 0f
+            logo.rotation = 0f
+            logo.alpha = 1f
+
+            var cancelled = false
+            return ObjectAnimator.ofFloat(overlay, View.ALPHA, 1f, 0f).apply {
+                startDelay = 180L
+                duration = 180L
+                interpolator = appleEase
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationStart(animation: Animator) {
+                        overlay.isClickable = false
+                        overlay.isFocusable = false
+                        onExitStart()
+                    }
+
+                    override fun onAnimationCancel(animation: Animator) {
+                        cancelled = true
+                    }
+
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (!cancelled) {
+                            overlay.visibility = View.GONE
+                            overlay.alpha = 1f
+                            onFinished()
+                        }
+                    }
+                })
+                start()
+            }
+        }
+
+        val density = overlay.resources.displayMetrics.density
+        // Anchor squash-and-stretch near the house base so each bounce feels grounded.
+        logo.pivotX = if (logo.width > 0) logo.width * 0.5f else 112f * density
+        logo.pivotY = if (logo.height > 0) logo.height * 0.62f else 139f * density
+        logo.alpha = 1f
+        logo.scaleX = 0.72f
+        logo.scaleY = 0.72f
+        logo.translationY = 0f
+        logo.rotation = 0f
+
+        val stage1Crouch = AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(logo, View.SCALE_X, 0.72f, 0.86f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 0.72f, 0.60f),
+                ObjectAnimator.ofFloat(logo, View.TRANSLATION_Y, 0f, 12f * density)
+            )
+            duration = 120L
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+
+        val stage2Leap = AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(logo, View.SCALE_X, 0.86f, 1.13f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 0.60f, 1.15f),
+                ObjectAnimator.ofFloat(logo, View.TRANSLATION_Y, 12f * density, -24f * density),
+                ObjectAnimator.ofFloat(logo, View.ROTATION, 0f, -3.5f)
+            )
+            duration = 240L
+            interpolator = appleEase
+        }
+
+        val stage3Squash = AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(logo, View.SCALE_X, 1.13f, 1.11f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 1.15f, 0.88f),
+                ObjectAnimator.ofFloat(logo, View.TRANSLATION_Y, -24f * density, 8f * density),
+                ObjectAnimator.ofFloat(logo, View.ROTATION, -3.5f, 2.4f)
+            )
+            duration = 170L
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+
+        val stage4Rebound = AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(logo, View.SCALE_X, 1.11f, 0.96f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 0.88f, 1.06f),
+                ObjectAnimator.ofFloat(logo, View.TRANSLATION_Y, 8f * density, -9f * density),
+                ObjectAnimator.ofFloat(logo, View.ROTATION, 2.4f, -1.2f)
+            )
+            duration = 160L
+            interpolator = appleEase
+        }
+
+        val stage5Settle = AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(logo, View.SCALE_X, 0.96f, 1.0f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 1.06f, 1.0f),
+                ObjectAnimator.ofFloat(logo, View.TRANSLATION_Y, -9f * density, 0f),
+                ObjectAnimator.ofFloat(logo, View.ROTATION, -1.2f, 0f)
+            )
+            duration = 190L
+            interpolator = OvershootInterpolator(1.25f)
+        }
+
+        var exitCancelled = false
+        val stage6Exit = AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(overlay, View.ALPHA, 1f, 0f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_X, 1.0f, 1.08f),
+                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 1.0f, 1.08f)
+            )
+            startDelay = 240L
+            duration = 260L
+            interpolator = appleEase
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationStart(animation: Animator) {
+                    overlay.isClickable = false
+                    overlay.isFocusable = false
+                    onExitStart()
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    exitCancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!exitCancelled) {
+                        overlay.visibility = View.GONE
+                        overlay.alpha = 1f
+                        logo.scaleX = 1f
+                        logo.scaleY = 1f
+                        logo.translationY = 0f
+                        logo.rotation = 0f
+                        onFinished()
+                    }
+                }
+            })
+        }
+
+        return AnimatorSet().apply {
+            playSequentially(stage1Crouch, stage2Leap, stage3Squash, stage4Rebound, stage5Settle, stage6Exit)
+            start()
+        }
     }
 }

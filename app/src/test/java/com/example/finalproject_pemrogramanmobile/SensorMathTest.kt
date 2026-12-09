@@ -193,4 +193,60 @@ class SensorMathTest {
         assertEquals(WaveAction.NONE, lightDetector.onLightSample(20f, 8000L))
         assertFalse(lightDetector.isActiveNear())
     }
+
+    @Test
+    fun waveDetectorCatchesDimRoomLightWaveWhileSuppressingSlowDimming() {
+        val detector = WaveGestureDetector(lightShadowEnabled = true)
+        assertEquals(WaveAction.NONE, detector.onLightSample(25f, 1000L))
+        assertEquals(WaveAction.NONE, detector.onLightSample(11f, 1100L))
+        assertTrue(detector.isActiveNear())
+        assertEquals(WaveAction.NEXT, detector.onLightSample(24f, 1300L))
+        assertFalse(detector.isActiveNear())
+
+        detector.reset()
+        assertEquals(WaveAction.NONE, detector.onLightSample(100f, 2000L))
+        assertEquals(WaveAction.NONE, detector.onLightSample(70f, 2150L))
+        assertFalse(detector.isActiveNear())
+        assertEquals(WaveAction.NONE, detector.onLightSample(100f, 2350L))
+    }
+
+    @Test
+    fun waveDetectorCatchesVeryDimRoomLightWave() {
+        val detector = WaveGestureDetector(lightShadowEnabled = true, shakeEnabled = false)
+        assertEquals(WaveAction.NONE, detector.onLightSample(4f, 1000L))
+        assertEquals(WaveAction.NONE, detector.onLightSample(1f, 1120L))
+        assertTrue(detector.isActiveNear())
+        assertEquals(WaveAction.NEXT, detector.onLightSample(3.8f, 1300L))
+        assertFalse(detector.isActiveNear())
+
+        // Sub-1.5 lux noise stays ignored
+        detector.reset()
+        assertEquals(WaveAction.NONE, detector.onLightSample(0.8f, 2000L))
+        assertEquals(WaveAction.NONE, detector.onLightSample(0f, 2100L))
+        assertFalse(detector.isActiveNear())
+        assertEquals(WaveAction.NONE, detector.onLightSample(0.8f, 2300L))
+    }
+
+    @Test
+    fun waveDetectorTriggersOnGentleDoubleShakeAndIgnoresSingleBump() {
+        val detector = WaveGestureDetector(lightShadowEnabled = false, shakeEnabled = true)
+        // Startup sample initializes gravity baseline silently
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(0f, 9.81f, 0f, 900L))
+
+        // Gentle hand movement (~6.5 m/s^2) must be ignored
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(6.5f, 9.81f, 0f, 1000L))
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(-6.5f, 9.81f, 0f, 1150L))
+
+        // Same-direction bumps must not trigger (direction reversal required)
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(16f, 9.81f, 0f, 1400L))
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(16f, 9.81f, 0f, 1550L))
+
+        // Deliberate opposite-direction wrist shake (+X then -X within window) triggers NEXT
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(16f, 9.81f, 0f, 2200L))
+        assertEquals(WaveAction.NEXT, detector.onAccelerometerSample(-16f, 9.81f, 0f, 2350L))
+
+        // 1300ms cooldown prevents accidental double-step skipping
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(16f, 9.81f, 0f, 2600L))
+        assertEquals(WaveAction.NONE, detector.onAccelerometerSample(-16f, 9.81f, 0f, 2750L))
+    }
 }

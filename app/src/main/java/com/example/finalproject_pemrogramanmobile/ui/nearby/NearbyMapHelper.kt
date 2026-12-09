@@ -199,7 +199,7 @@ object NearbyMapHelper {
         val initialZoom = computeInitialZoom(nearest?.distanceMeters)
         val (centerLat, centerLon) = computeInitialCenter(userLat, userLon, nearest)
         val markersJson = buildMarkersJson(places)
-        val canvasBg = if (darkMode) "#121417" else "#EDE9E0"
+        val canvasBg = if (darkMode) "#151C32" else "#FFF9EA"
         val bodyClass = if (darkMode) " class=\"dark\"" else ""
         val isDarkJs = if (darkMode) "true" else "false"
 
@@ -217,18 +217,22 @@ object NearbyMapHelper {
             .tile{position:absolute;left:0;top:0;width:256px;height:256px;pointer-events:none;opacity:0;transition:opacity .16s ease-out;will-change:transform}
             .tile.ready{opacity:1}
             .me-wrap{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;pointer-events:none}
-            .me-halo{position:absolute;inset:0;border-radius:50%;background:rgba(0,122,255,0.22);animation:mePulse 2.2s ease-out infinite}
-            .me-dot{position:absolute;left:7px;top:7px;width:12px;height:12px;border-radius:50%;background:#007AFF;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.28)}
-            .pin{position:absolute;width:14px;height:14px;margin:-9px 0 0 -9px;border-radius:50%;background:#A64D14;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer;transition:opacity .22s ease}
+            .me-halo{position:absolute;inset:0;border-radius:50%;background:rgba(39,64,140,0.22);animation:mePulse 2.2s ease-out infinite}
+            .me-dot{position:absolute;left:7px;top:7px;width:12px;height:12px;border-radius:50%;background:#27408C;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.28)}
+            .pin{position:absolute;width:14px;height:14px;margin:-9px 0 0 -9px;border-radius:50%;background:#B34E34;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer;transition:opacity .22s ease}
             .pin.dim{opacity:0.35}
-            .pin-dest{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(166,77,20,0.22);display:flex;align-items:center;justify-content:center;cursor:pointer}
-            .pin-dest-core{width:14px;height:14px;border-radius:50%;background:#A64D14;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(0,0,0,0.34)}
-            #tip{position:absolute;left:12px;bottom:12px;background:#FFFFFF;color:#1C1C1E;border:1px solid #D6D0C4;border-radius:12px;padding:6px 11px;font-size:12px;font-weight:600;display:none;max-width:72%;box-shadow:0 4px 14px rgba(0,0,0,0.12)}
-            .attrib{position:absolute;right:8px;bottom:6px;background:rgba(255,255,255,0.86);color:#1C1C1E;border-radius:6px;padding:2px 6px;font-size:10px;pointer-events:none;transition:opacity .2s ease}
+            .pin-dest{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(179,78,52,0.22);display:flex;align-items:center;justify-content:center;cursor:pointer}
+            .pin-dest-core{width:14px;height:14px;border-radius:50%;background:#B34E34;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(0,0,0,0.34)}
+            #tip{position:absolute;left:12px;bottom:12px;background:#FFFFFF;color:#151C32;border:1px solid #E6D9C4;border-radius:12px;padding:6px 11px;font-size:12px;font-weight:600;display:none;max-width:72%;box-shadow:0 4px 14px rgba(0,0,0,0.12)}
+            .attrib{position:absolute;right:8px;bottom:6px;background:rgba(255,255,255,0.88);color:#151C32;border-radius:6px;padding:2px 6px;font-size:10px;pointer-events:none;transition:opacity .2s ease}
             .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;transition:opacity .2s ease}
-            .zbtn{width:34px;height:34px;border-radius:10px;border:1px solid #D6D0C4;background:#FFFFFF;color:#1C1C1E;font-size:18px;font-weight:bold;line-height:30px;padding:0;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
-            body.dark #tip,body.dark .zbtn{background:#1A1C1F;color:#F5F5F7;border-color:#2E3238}
-            body.dark .attrib{background:rgba(26,28,31,0.88);color:#F5F5F7}
+            .zbtn{width:34px;height:34px;border-radius:10px;border:1px solid #E6D9C4;background:#FFFFFF;color:#151C32;font-size:18px;font-weight:bold;line-height:30px;padding:0;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+            body.dark #tip,body.dark .zbtn{background:#202A45;color:#F5F1E7;border-color:#354363}
+            body.dark .attrib{background:rgba(32,42,69,0.90);color:#F5F1E7}
+            body.dark .me-halo{background:rgba(255,229,138,0.24)}
+            body.dark .me-dot{background:#FFE58A;border-color:#151C32}
+            body.dark .pin,body.dark .pin-dest-core{background:#E69A83}
+            body.dark .pin-dest{background:rgba(230,154,131,0.25)}
             .route-flow{animation:routeFlow 1.5s linear infinite}
             @keyframes mePulse{0%{transform:scale(0.65);opacity:0.85}75%{transform:scale(1.35);opacity:0}100%{transform:scale(1.35);opacity:0}}
             @keyframes routeFlow{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
@@ -330,13 +334,13 @@ object NearbyMapHelper {
               }
               var dStr=pts.join(' ');
               if(routeFallback){
-                var fCase=isDark?'#1A1C1F':'#FFFFFF';
-                var fLine=isDark?'#E08643':'#A64D14';
+                var fCase=isDark?'#202A45':'#FFFFFF';
+                var fLine=isDark?'#E69A83':'#B34E34';
                 routeSvg.innerHTML='<polyline points="'+dStr+'" fill="none" stroke="'+fCase+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/><polyline points="'+dStr+'" fill="none" stroke="'+fLine+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8"/>';
               }else{
-                var rCase=isDark?'#0D1B2A':'#FFFFFF';
-                var rLine=isDark?'#3898FF':'#007AFF';
-                var rFlow=isDark?'#A8D4FF':'#7AC0FF';
+                var rCase=isDark?'#151C32':'#FFFFFF';
+                var rLine=isDark?'#8199D5':'#27408C';
+                var rFlow=isDark?'#FFE58A':'#AFC8E8';
                 routeSvg.innerHTML='<polyline points="'+dStr+'" fill="none" stroke="'+rCase+'" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.95"/><polyline points="'+dStr+'" fill="none" stroke="'+rLine+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline class="route-flow" points="'+dStr+'" fill="none" stroke="'+rFlow+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 18"/>';
               }
             }

@@ -1,53 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="rely_bg_canvas">#F4F3F0</color>
+    <color name="rely_bg_canvas">#FFF9EA</color>
     <color name="rely_bg_surface">#FFFFFF</color>
-    <color name="rely_bg_surface_muted">#EAE7E1</color>
-    <color name="rely_stroke_subtle">#E5E2DC</color>
-    <color name="rely_stroke_input">#8E8A82</color>
+    <color name="rely_bg_surface_muted">#F3ECDC</color>
+    <color name="rely_stroke_subtle">#E6D9C4</color>
+    <color name="rely_stroke_input">#7682A0</color>
 
-    <color name="rely_brand_primary">#1C1C1E</color>
+    <color name="rely_brand_primary">#27408C</color>
+    <color name="rely_logo_blue">#26408B</color>
     <color name="rely_on_brand_primary">#FFFFFF</color>
-    <color name="rely_brand_accent">#A64D14</color>
+    <color name="rely_brand_accent">#B34E34</color>
     <color name="rely_on_brand_accent">#FFFFFF</color>
-    <color name="rely_accent_tint">#F6EBE3</color>
+    <color name="rely_accent_tint">#FCEEE8</color>
 
-    <color name="rely_text_primary">#1C1C1E</color>
-    <color name="rely_text_secondary">#5C6066</color>
-    <color name="rely_nav_inactive">#6E737A</color>
+    <color name="rely_text_primary">#151C32</color>
+    <color name="rely_text_secondary">#455070</color>
+    <color name="rely_text_disabled">#7F8BA5</color>
+    <color name="rely_nav_active">#27408C</color>
+    <color name="rely_nav_inactive">#566280</color>
+    <color name="rely_nav_indicator">#FFE987</color>
 
-    <color name="rely_points_bg">#E4F4E7</color>
-    <color name="rely_points_text">#18603A</color>
+    <color name="rely_points_bg">#FFE987</color>
+    <color name="rely_points_text">#27408C</color>
 
-    <color name="rely_card_dark_start">#1C1C1E</color>
-    <color name="rely_card_dark_end">#2F363E</color>
-    <color name="rely_card_on_dark">#FFFFFF</color>
+    <color name="rely_card_dark_start">#27408C</color>
+    <color name="rely_card_dark_end">#1A2D66</color>
+    <color name="rely_card_on_dark">#FFF9EA</color>
 
-    <color name="rely_card_sand_start">#DFD3C3</color>
-    <color name="rely_card_sand_end">#EFE6D9</color>
-    <color name="rely_card_sage_start">#DCE8DF</color>
-    <color name="rely_card_sage_end">#ECF4EE</color>
-    <color name="rely_card_on_light">#1C1C1E</color>
+    <color name="rely_card_sand_start">#E6D9C4</color>
+    <color name="rely_card_sand_end">#F5EBDC</color>
+    <color name="rely_card_sage_start">#A9B99A</color>
+    <color name="rely_card_sage_end">#C8D4BD</color>
+    <color name="rely_card_on_light">#151C32</color>
 
-    <color name="rely_status_safe">#18603A</color>
-    <color name="rely_status_safe_bg">#E4F4E7</color>
-    <color name="rely_status_caution">#8A5200</color>
-    <color name="rely_status_caution_bg">#FDF2DC</color>
-    <color name="rely_status_danger">#A82828</color>
-    <color name="rely_status_danger_bg">#FCE8E8</color>
+    <color name="rely_status_safe">#2E5436</color>
+    <color name="rely_status_safe_bg">#E4ECE0</color>
+    <color name="rely_status_caution">#7D520D</color>
+    <color name="rely_status_caution_bg">#FDF2D6</color>
+    <color name="rely_status_danger">#A33425</color>
+    <color name="rely_status_danger_bg">#FCE6E0</color>
 
-    <color name="rely_tool_wall_start">#E4D5C3</color>
-    <color name="rely_tool_wall_end">#EFE5D8</color>
-    <color name="rely_tool_light_start">#F5E5B8</color>
-    <color name="rely_tool_light_end">#FAF0D2</color>
-    <color name="rely_tool_sound_start">#D5E0EA</color>
-    <color name="rely_tool_sound_end">#E6EEF5</color>
-    <color name="rely_tool_sound_icon">#285478</color>
-    <color name="rely_tool_wave_start">#D5E6DA</color>
-    <color name="rely_tool_wave_end">#E7F2EA</color>
+    <color name="rely_tool_wall_start">#F2C0B0</color>
+    <color name="rely_tool_wall_end">#F9DDD4</color>
+    <color name="rely_tool_light_start">#FFE987</color>
+    <color name="rely_tool_light_end">#FFF3BF</color>
+    <color name="rely_tool_sound_start">#AFC8E8</color>
+    <color name="rely_tool_sound_end">#D4E4F6</color>
+    <color name="rely_tool_sound_icon">#27408C</color>
+    <color name="rely_tool_wave_start">#C4D2B8</color>
+    <color name="rely_tool_wave_end">#DCE6D3</color>
 
-    <color name="rely_illustration_bg">#F4F3F0</color>
-    <color name="rely_zoom_badge_bg">#D91C1C1E</color>
-    <color name="rely_zoom_badge_fg">#FFFFFF</color>
-    <color name="rely_lightbox_scrim">#F20D0E10</color>
+    <color name="rely_illustration_bg">#FFF9EA</color>
+    <color name="rely_zoom_badge_bg">#D9151C32</color>
+    <color name="rely_zoom_badge_fg">#FFF9EA</color>
+    <color name="rely_lightbox_scrim">#F2151C32</color>
 </resources>

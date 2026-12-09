@@ -370,7 +370,8 @@ object GuideRepository {
                     tipId = "Aktifkan Kontrol Lambaian sebelum tangan basah agar bisa lanjut langkah tanpa menyentuh HP, dan pastikan cincin karet dalam mur terpasang rata.",
                     toolType = SensorToolType.WAVE_CONTROL,
                     toolActionLabelEn = "Open Wave Control",
-                    toolActionLabelId = "Buka Kontrol Lambaian"
+                    toolActionLabelId = "Buka Kontrol Lambaian",
+                    needsWorkLight = true
                 ),
                 GuideStep(
                     stepNumber = 3,

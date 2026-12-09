@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RelyGo" parent="Base.Theme.RelyGo">
+        <item name="android:windowSplashScreenBackground">@color/rely_logo_blue</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_system_icon</item>
+    </style>
+</resources>

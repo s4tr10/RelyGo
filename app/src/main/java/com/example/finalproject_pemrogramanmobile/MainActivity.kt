@@ -1,8 +1,10 @@
 package com.example.finalproject_pemrogramanmobile
 
+import android.animation.Animator
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -57,6 +59,11 @@ class MainActivity : AppCompatActivity() {
     private var shouldShowBottomNav = false
     private var immersiveChromeActive = false
     private var imeVisibleNow = false
+    private var launchSplashAnimator: Animator? = null
+
+    companion object {
+        private var hasPlayedLaunchSplash = false
+    }
 
     override fun attachBaseContext(newBase: Context) {
         val localPrefs = AppPreferences(newBase)
@@ -68,13 +75,15 @@ class MainActivity : AppCompatActivity() {
         prefs = AppPreferences(this)
         prefs.applyThemeMode()
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashScreenView ->
+                splashScreenView.remove()
+            }
+        }
         enableEdgeToEdge()
         val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !isDark
-            isAppearanceLightNavigationBars = !isDark
-        }
+        applySystemBarAppearance(darkCanvas = isDark)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -130,6 +139,32 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             syncChromeWithTopFragment()
+        }
+
+        if (savedInstanceState == null && !hasPlayedLaunchSplash) {
+            hasPlayedLaunchSplash = true
+            applySystemBarAppearance(darkCanvas = true)
+            launchSplashAnimator = AppleMotion.playBouncyLaunchSplash(
+                overlay = binding.splashOverlay,
+                logo = binding.ivSplashLogo,
+                onExitStart = {
+                    if (!isDestroyed && !isFinishing) {
+                        applySystemBarAppearance(darkCanvas = isDark)
+                    }
+                },
+                onFinished = {
+                    launchSplashAnimator = null
+                }
+            )
+        } else {
+            binding.splashOverlay.visibility = View.GONE
+        }
+    }
+
+    private fun applySystemBarAppearance(darkCanvas: Boolean) {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !darkCanvas
+            isAppearanceLightNavigationBars = !darkCanvas
         }
     }
 
@@ -569,5 +604,11 @@ class MainActivity : AppCompatActivity() {
         if (!isChangingConfigurations) {
             WorkLightEngine.turnOffTorchIfActive(this)
         }
+    }
+
+    override fun onDestroy() {
+        launchSplashAnimator?.cancel()
+        launchSplashAnimator = null
+        super.onDestroy()
     }
 }

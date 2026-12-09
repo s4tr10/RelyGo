@@ -1,7 +1,10 @@
 package com.example.finalproject_pemrogramanmobile.ui.guides
 
 import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.LayoutInflater
@@ -9,11 +12,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.example.finalproject_pemrogramanmobile.MainActivity
 import com.example.finalproject_pemrogramanmobile.R
@@ -25,7 +30,9 @@ import com.example.finalproject_pemrogramanmobile.data.model.SlopeToolMode
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualId
 import com.example.finalproject_pemrogramanmobile.data.model.StepVisualRegistry
 import com.example.finalproject_pemrogramanmobile.databinding.DialogStepImageZoomBinding
+import com.example.finalproject_pemrogramanmobile.databinding.DialogWorkLightOfferBinding
 import com.example.finalproject_pemrogramanmobile.databinding.FragmentGuideStepBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.finalproject_pemrogramanmobile.sensors.LightStatus
 import com.example.finalproject_pemrogramanmobile.sensors.WaveControlEngine
 import com.example.finalproject_pemrogramanmobile.sensors.WorkLightEngine
@@ -52,6 +59,15 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
     private var lastLux = 0
     private var lastLightStatus = LightStatus.BRIGHT
 
+    private var lightOfferDialog: AlertDialog? = null
+    private var lightOfferBinding: DialogWorkLightOfferBinding? = null
+    private val offeredLightStepNumbers = mutableSetOf<Int>()
+    private var pendingLightOfferRunnable: Runnable? = null
+    private var pendingDarkOfferRunnable: Runnable? = null
+    private var waveRunningForPopupOnly = false
+    private var resumedAtMs = 0L
+    private var lightOfferShownAtMs = 0L
+
     private val appleEase = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,6 +75,9 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         if (savedInstanceState != null) {
             stepIndex = savedInstanceState.getInt(KEY_STEP_INDEX, 0)
             tipExpanded = savedInstanceState.getBoolean(KEY_TIP_EXPANDED, false)
+            savedInstanceState.getIntArray(KEY_OFFERED_LIGHT_STEPS)?.forEach {
+                offeredLightStepNumbers.add(it)
+            }
         }
     }
 
@@ -89,6 +108,8 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         binding.btnStepTool.attachApplePress(scaleDown = 0.98f)
         binding.cardStuckMentor.attachApplePress(scaleDown = 0.98f)
         binding.btnStepSpeak.attachApplePress(scaleDown = 0.96f)
+        binding.btnStepVoiceToggle.attachApplePress(scaleDown = 0.94f)
+        binding.btnStepQuickTorch.attachApplePress(scaleDown = 0.94f)
         binding.tvWaveBadge.attachApplePress(scaleDown = 0.95f)
         binding.boxStepVisual.attachApplePress(scaleDown = 0.985f)
         binding.boxStepVisual.setOnClickListener {
@@ -110,7 +131,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
                 stepIndex--
                 tipExpanded = false
                 renderStep(speakIfAuto = false, animateCard = true)
-                binding.scrollGuideStep.scrollTo(0, 0)
+                binding.scrollGuideStep.post { _binding?.scrollGuideStep?.scrollTo(0, 0) }
             } else {
                 requireActivity().onBackPressedDispatcher.onBackPressed()
             }
@@ -132,6 +153,29 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
             } else {
                 speakCurrentStep()
             }
+        }
+
+        binding.btnStepVoiceToggle.setOnClickListener {
+            val act = activity as? MainActivity ?: return@setOnClickListener
+            val newEnabled = !act.prefs.autoTtsOnWave
+            act.prefs.autoTtsOnWave = newEnabled
+            if (!newEnabled) {
+                stopSpeaking()
+            }
+            renderVoiceControls()
+            Toast.makeText(
+                requireContext(),
+                if (newEnabled) R.string.step_voice_enabled_toast else R.string.step_voice_muted_toast,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        binding.btnStepQuickTorch.setOnClickListener {
+            val engine = lightEngine ?: return@setOnClickListener
+            if (!engine.toggleTorch()) {
+                Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
+            }
+            renderLightBanner()
         }
 
         binding.btnBannerLight.setOnClickListener {
@@ -163,10 +207,12 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_STEP_INDEX, stepIndex)
         outState.putBoolean(KEY_TIP_EXPANDED, tipExpanded)
+        outState.putIntArray(KEY_OFFERED_LIGHT_STEPS, offeredLightStepNumbers.toIntArray())
     }
 
     override fun onResume() {
         super.onResume()
+        resumedAtMs = SystemClock.elapsedRealtime()
         val act = requireActivity() as MainActivity
         val g = guide ?: return
         val title = g.title(act.prefs.language)
@@ -177,45 +223,8 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
             }
         }
 
-        val wEngine = waveEngine
-        if (act.prefs.waveControlEnabled && wEngine != null && wEngine.isSupported()) {
-            binding.tvWaveBadge.visibility = View.VISIBLE
-            binding.tvWaveBadge.setBackgroundResource(R.drawable.bg_pill_muted)
-            binding.tvWaveBadge.setTextColor(
-                ContextCompat.getColor(requireContext(), R.color.rely_text_secondary)
-            )
-            wEngine.start(
-                onNext = {
-                    if (isAdded && _binding != null && zoomDialog?.isShowing != true) {
-                        advanceStep(speakIfAuto = act.prefs.autoTtsOnWave)
-                    }
-                },
-                onRepeat = {
-                    if (isAdded && _binding != null && zoomDialog?.isShowing != true) {
-                        speakCurrentStep()
-                    }
-                },
-                onNearChanged = { near ->
-                    if (isAdded && _binding != null) {
-                        val ctx = requireContext()
-                        binding.tvWaveBadge.setBackgroundResource(
-                            if (near) R.drawable.bg_pill_points else R.drawable.bg_pill_muted
-                        )
-                        binding.tvWaveBadge.setTextColor(
-                            ContextCompat.getColor(
-                                ctx,
-                                if (near) R.color.rely_points_text else R.color.rely_text_secondary
-                            )
-                        )
-                        if (near) {
-                            AppleMotion.animatePopIn(binding.tvWaveBadge)
-                        }
-                    }
-                }
-            )
-        } else {
-            binding.tvWaveBadge.visibility = View.GONE
-        }
+        startWaveEngineIfNeeded()
+        renderVoiceControls()
 
         val lEngine = lightEngine
         if (lEngine != null && lEngine.isTorchSupported()) {
@@ -233,37 +242,281 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
                 lastLux = lux.toInt()
                 lastLightStatus = status
                 renderLightBanner()
+                if (status == LightStatus.DARK) {
+                    val elapsedSinceResume = SystemClock.elapsedRealtime() - resumedAtMs
+                    if (elapsedSinceResume >= 320L) {
+                        maybeShowLightOfferDialog(darkLux = lastLux)
+                    } else {
+                        scheduleDarkLightOffer(lastLux, (320L - elapsedSinceResume).coerceAtLeast(60L))
+                    }
+                }
             }
         } else {
             binding.cardDarkBanner.visibility = View.GONE
         }
+
+        scheduleLightOfferForCurrentStep()
+    }
+
+    private fun startWaveEngineIfNeeded(forceForPopup: Boolean = false) {
+        val act = activity as? MainActivity ?: return
+        val wEngine = waveEngine ?: return
+        val popupVisible = forceForPopup || lightOfferDialog?.isShowing == true
+        val waveForSteps = act.prefs.waveControlEnabled
+
+        if (wEngine.isSupported() && (waveForSteps || popupVisible)) {
+            if (waveForSteps) {
+                binding.tvWaveBadge.visibility = View.VISIBLE
+                binding.tvWaveBadge.setBackgroundResource(R.drawable.bg_pill_muted)
+                binding.tvWaveBadge.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.rely_text_secondary)
+                )
+            } else {
+                binding.tvWaveBadge.visibility = View.GONE
+            }
+            waveRunningForPopupOnly = !waveForSteps
+            wEngine.start(
+                onNext = {
+                    if (!isAdded || _binding == null) return@start
+                    if (lightOfferDialog?.isShowing == true) {
+                        if (SystemClock.elapsedRealtime() - lightOfferShownAtMs < 550L) return@start
+                        acceptLightOfferFromHandsFree()
+                    } else if (zoomDialog?.isShowing != true && act.prefs.waveControlEnabled) {
+                        advanceStep(speakIfAuto = act.prefs.autoTtsOnWave)
+                    }
+                },
+                onRepeat = {
+                    if (!isAdded || _binding == null) return@start
+                    if (lightOfferDialog?.isShowing == true) {
+                        if (SystemClock.elapsedRealtime() - lightOfferShownAtMs < 550L) return@start
+                        lightOfferDialog?.dismiss()
+                    } else if (zoomDialog?.isShowing != true && act.prefs.waveControlEnabled && act.prefs.autoTtsOnWave) {
+                        speakCurrentStep()
+                    }
+                },
+                onNearChanged = { near ->
+                    if (!isAdded || _binding == null) return@start
+                    val ctx = requireContext()
+                    if (act.prefs.waveControlEnabled) {
+                        binding.tvWaveBadge.setBackgroundResource(
+                            if (near) R.drawable.bg_pill_points else R.drawable.bg_pill_muted
+                        )
+                        binding.tvWaveBadge.setTextColor(
+                            ContextCompat.getColor(
+                                ctx,
+                                if (near) R.color.rely_points_text else R.color.rely_text_secondary
+                            )
+                        )
+                        if (near) {
+                            AppleMotion.animatePopIn(binding.tvWaveBadge)
+                        }
+                    }
+                    val offerBinding = lightOfferBinding
+                    if (lightOfferDialog?.isShowing == true && offerBinding != null) {
+                        offerBinding.tvLightOfferWaveHint.setText(
+                            if (near) R.string.step_light_offer_wave_near
+                            else R.string.step_light_offer_wave_hint
+                        )
+                        if (near) {
+                            AppleMotion.animatePopIn(offerBinding.boxLightOfferWaveHint)
+                        }
+                    }
+                }
+            )
+        } else {
+            waveRunningForPopupOnly = false
+            binding.tvWaveBadge.visibility = View.GONE
+        }
+    }
+
+    private fun scheduleLightOfferForCurrentStep() {
+        val root = _binding?.root ?: return
+        pendingLightOfferRunnable?.let { root.removeCallbacks(it) }
+        pendingDarkOfferRunnable?.let { root.removeCallbacks(it) }
+        pendingDarkOfferRunnable = null
+        val step = guide?.steps?.getOrNull(stepIndex) ?: return
+        if (!step.requiresWorkLight()) return
+        val runnable = Runnable {
+            pendingLightOfferRunnable = null
+            maybeShowLightOfferDialog(darkLux = null)
+        }
+        pendingLightOfferRunnable = runnable
+        root.postDelayed(runnable, 320L)
+    }
+
+    private fun scheduleDarkLightOffer(lux: Int, delayMs: Long) {
+        val root = _binding?.root ?: return
+        if (pendingDarkOfferRunnable != null) return
+        val runnable = Runnable {
+            pendingDarkOfferRunnable = null
+            if (isAdded && _binding != null && lastLightStatus == LightStatus.DARK) {
+                maybeShowLightOfferDialog(darkLux = lux)
+            }
+        }
+        pendingDarkOfferRunnable = runnable
+        root.postDelayed(runnable, delayMs)
+    }
+
+    private fun maybeShowLightOfferDialog(darkLux: Int?) {
+        if (!isAdded || _binding == null) return
+        val act = activity as? MainActivity ?: return
+        if (!act.prefs.autoDarkLightBanner) return
+        val lEngine = lightEngine ?: return
+        if (!lEngine.isTorchSupported() || lEngine.isTorchOn) return
+        if (lightOfferDialog?.isShowing == true || zoomDialog?.isShowing == true) return
+        val step = guide?.steps?.getOrNull(stepIndex) ?: return
+        if (step.stepNumber in offeredLightStepNumbers) return
+        val isLightStep = step.requiresWorkLight()
+        if (!isLightStep && darkLux == null) return
+
+        offeredLightStepNumbers.add(step.stepNumber)
+        showWorkLightOfferDialog(isLightStep = isLightStep, darkLux = darkLux)
+    }
+
+    private fun showWorkLightOfferDialog(isLightStep: Boolean, darkLux: Int?) {
+        if (!isAdded || _binding == null) return
+        val dlgBinding = DialogWorkLightOfferBinding.inflate(LayoutInflater.from(requireContext()))
+        dlgBinding.tvLightOfferMessage.text = if (isLightStep) {
+            getString(R.string.step_light_offer_step_body)
+        } else {
+            getString(R.string.step_light_offer_dark_body, darkLux ?: lastLux)
+        }
+        val waveSupported = waveEngine?.isSupported() == true
+        dlgBinding.boxLightOfferWaveHint.visibility = if (waveSupported) View.VISIBLE else View.GONE
+        dlgBinding.btnLightOfferTurnOn.attachApplePress(scaleDown = 0.98f)
+        dlgBinding.btnLightOfferDismiss.attachApplePress(scaleDown = 0.98f)
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(dlgBinding.root)
+            .setCancelable(true)
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        dlgBinding.btnLightOfferTurnOn.setOnClickListener {
+            acceptLightOfferManual()
+        }
+        dlgBinding.btnLightOfferDismiss.setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.setOnDismissListener {
+            if (lightOfferDialog === dialog) {
+                lightOfferDialog = null
+                lightOfferBinding = null
+            }
+            if (waveRunningForPopupOnly) {
+                waveEngine?.stop()
+                waveRunningForPopupOnly = false
+            }
+        }
+
+        lightOfferDialog = dialog
+        lightOfferBinding = dlgBinding
+        val act = activity as? MainActivity
+        if (waveSupported && act?.prefs?.waveControlEnabled != true) {
+            startWaveEngineIfNeeded(forceForPopup = true)
+        } else {
+            waveEngine?.resetGestureState()
+        }
+        lightOfferShownAtMs = SystemClock.elapsedRealtime()
+        dialog.show()
+    }
+
+    private fun acceptLightOfferManual() {
+        val lEngine = lightEngine
+        if (lEngine != null && !lEngine.setTorch(true)) {
+            Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
+        }
+        lightOfferDialog?.dismiss()
+        renderLightBanner()
+    }
+
+    private fun acceptLightOfferFromHandsFree() {
+        val act = activity as? MainActivity
+        val lEngine = lightEngine
+        val turnedOn = lEngine?.setTorch(true) == true
+        if (!turnedOn) {
+            Toast.makeText(requireContext(), R.string.light_torch_error, Toast.LENGTH_SHORT).show()
+        }
+        lightOfferDialog?.dismiss()
+        renderLightBanner()
+        if (turnedOn && act?.prefs?.autoTtsOnWave == true && ttsReady) {
+            tts?.speak(
+                getString(R.string.step_light_offer_turned_on_tts),
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "light_on"
+            )
+        }
+    }
+
+    private fun renderVoiceControls() {
+        val act = activity as? MainActivity ?: return
+        val b = _binding ?: return
+        val enabled = act.prefs.autoTtsOnWave
+        val ctx = requireContext()
+        b.btnStepVoiceToggle.setImageResource(
+            if (enabled) R.drawable.ic_speaker else R.drawable.ic_speaker_off
+        )
+        b.btnStepVoiceToggle.backgroundTintList = ContextCompat.getColorStateList(
+            ctx,
+            if (enabled) R.color.rely_bg_surface else R.color.rely_bg_surface_muted
+        )
+        ImageViewCompat.setImageTintList(
+            b.btnStepVoiceToggle,
+            ContextCompat.getColorStateList(
+                ctx,
+                if (enabled) R.color.rely_brand_primary else R.color.rely_text_secondary
+            )
+        )
+        b.btnStepVoiceToggle.contentDescription = getString(
+            if (enabled) R.string.cd_step_voice_mute else R.string.cd_step_voice_unmute
+        )
+        b.btnStepSpeak.visibility = if (enabled) View.VISIBLE else View.GONE
     }
 
     private fun renderLightBanner() {
         val act = activity as? MainActivity ?: return
         val lEngine = lightEngine ?: return
         if (_binding == null || !lEngine.isTorchSupported()) return
-        val autoDark = act.prefs.autoDarkLightBanner && lastLightStatus == LightStatus.DARK
-        val show = lEngine.isTorchOn || autoDark
+        binding.btnStepQuickTorch.visibility = if (lEngine.isTorchOn) View.VISIBLE else View.GONE
+        val stepNeedsLight = guide?.steps?.getOrNull(stepIndex)?.requiresWorkLight() == true
+        val autoOffer = act.prefs.autoDarkLightBanner &&
+            (lastLightStatus == LightStatus.DARK || stepNeedsLight)
+        val show = lEngine.isTorchOn || autoOffer
         binding.cardDarkBanner.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) return
         if (lEngine.isTorchOn) {
             binding.tvDarkBanner.setText(R.string.step_torch_active_text)
             binding.btnBannerLight.setText(R.string.step_dark_turn_off)
-        } else {
+        } else if (lastLightStatus == LightStatus.DARK) {
             binding.tvDarkBanner.text = getString(R.string.step_dark_banner_text, lastLux)
+            binding.btnBannerLight.setText(R.string.step_dark_turn_on)
+        } else {
+            binding.tvDarkBanner.setText(R.string.step_light_step_banner_text)
             binding.btnBannerLight.setText(R.string.step_dark_turn_on)
         }
     }
 
     override fun onPause() {
         super.onPause()
+        pendingLightOfferRunnable?.let { _binding?.root?.removeCallbacks(it) }
+        pendingLightOfferRunnable = null
+        pendingDarkOfferRunnable?.let { _binding?.root?.removeCallbacks(it) }
+        pendingDarkOfferRunnable = null
         waveEngine?.stop()
+        waveRunningForPopupOnly = false
         lightEngine?.stop()
         stopSpeaking()
     }
 
     override fun onDestroyView() {
+        pendingLightOfferRunnable?.let { _binding?.root?.removeCallbacks(it) }
+        pendingLightOfferRunnable = null
+        pendingDarkOfferRunnable?.let { _binding?.root?.removeCallbacks(it) }
+        pendingDarkOfferRunnable = null
+        lightOfferDialog?.dismiss()
+        lightOfferDialog = null
+        lightOfferBinding = null
         zoomDialog?.dismiss()
         zoomDialog = null
         tts?.stop()
@@ -316,7 +569,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
             stepIndex++
             tipExpanded = false
             renderStep(speakIfAuto = speakIfAuto, animateCard = true)
-            binding.scrollGuideStep.scrollTo(0, 0)
+            binding.scrollGuideStep.post { _binding?.scrollGuideStep?.scrollTo(0, 0) }
         } else {
             (requireActivity() as MainActivity).openGuideComplete(g.id)
         }
@@ -348,7 +601,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
 
         val toolType = step.toolType
         val toolLabel = step.toolActionLabel(lang)
-        if (toolType != null && !toolLabel.isNullOrBlank()) {
+        if (toolType != null && toolType != SensorToolType.WORK_LIGHT && !toolLabel.isNullOrBlank()) {
             binding.btnStepTool.visibility = View.VISIBLE
             binding.btnStepTool.text = toolLabel
             binding.btnStepTool.setOnClickListener {
@@ -361,6 +614,8 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         } else {
             binding.btnStepTool.visibility = View.GONE
         }
+
+        renderLightBanner()
 
         binding.btnStepNext.setText(
             if (stepIndex == g.steps.lastIndex) R.string.action_finish else R.string.action_next
@@ -381,6 +636,10 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
 
         if (speakIfAuto) {
             speakCurrentStep()
+        }
+
+        if (isResumed) {
+            scheduleLightOfferForCurrentStep()
         }
     }
 
@@ -476,6 +735,7 @@ class GuideStepFragment : Fragment(), TextToSpeech.OnInitListener {
         private const val ARG_GUIDE_ID = "guide_id"
         private const val KEY_STEP_INDEX = "step_index"
         private const val KEY_TIP_EXPANDED = "tip_expanded"
+        private const val KEY_OFFERED_LIGHT_STEPS = "offered_light_steps"
         fun newInstance(guideId: String): GuideStepFragment {
             return GuideStepFragment().apply {
                 arguments = Bundle().apply { putString(ARG_GUIDE_ID, guideId) }

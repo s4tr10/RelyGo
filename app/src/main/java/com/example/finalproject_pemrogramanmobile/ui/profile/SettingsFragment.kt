@@ -104,7 +104,20 @@ class SettingsFragment : Fragment() {
             }
         }
 
+        binding.switchSettingsStepVoice.isChecked = act.prefs.autoTtsOnWave
+        binding.switchSettingsStepVoice.setOnCheckedChangeListener { _, isChecked ->
+            act.prefs.autoTtsOnWave = isChecked
+        }
+
         animateStaggerEntrance(binding.cardSettingsPrefs, binding.cardSettingsAbout)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val act = activity as? MainActivity ?: return
+        if (_binding != null) {
+            binding.switchSettingsStepVoice.isChecked = act.prefs.autoTtsOnWave
+        }
     }
 
     override fun onDestroyView() {

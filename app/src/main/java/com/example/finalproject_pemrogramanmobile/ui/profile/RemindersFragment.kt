@@ -212,22 +212,26 @@ class RemindersFragment : Fragment() {
                 R.id.chipPreset1m -> {
                     nowCal.add(Calendar.MINUTE, 1)
                     nowCal.set(Calendar.SECOND, 0)
+                    nowCal.set(Calendar.MILLISECOND, 0)
                 }
                 R.id.chipPresetTomorrow -> {
                     nowCal.add(Calendar.DAY_OF_YEAR, 1)
                     nowCal.set(Calendar.HOUR_OF_DAY, 9)
                     nowCal.set(Calendar.MINUTE, 0)
                     nowCal.set(Calendar.SECOND, 0)
+                    nowCal.set(Calendar.MILLISECOND, 0)
                 }
                 R.id.chipPreset1w -> {
                     nowCal.add(Calendar.DAY_OF_YEAR, 7)
                     nowCal.set(Calendar.HOUR_OF_DAY, 9)
                     nowCal.set(Calendar.MINUTE, 0)
                     nowCal.set(Calendar.SECOND, 0)
+                    nowCal.set(Calendar.MILLISECOND, 0)
                 }
                 else -> {
                     nowCal.add(Calendar.HOUR_OF_DAY, 1)
                     nowCal.set(Calendar.SECOND, 0)
+                    nowCal.set(Calendar.MILLISECOND, 0)
                 }
             }
             cal.timeInMillis = nowCal.timeInMillis
@@ -293,7 +297,20 @@ class RemindersFragment : Fragment() {
                 return@setOnClickListener
             }
 
-            val targetTime = maxOf(cal.timeInMillis, currentNow + 10_000L)
+            val targetTime = if (!isCustomTime && cal.timeInMillis <= currentNow + 5_000L) {
+                val snapped = Calendar.getInstance().apply {
+                    timeInMillis = currentNow
+                    add(Calendar.MINUTE, 1)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                if (snapped.timeInMillis - currentNow < 15_000L) {
+                    snapped.add(Calendar.MINUTE, 1)
+                }
+                snapped.timeInMillis
+            } else {
+                cal.timeInMillis
+            }
             if (existing != null) {
                 val updated = act.prefs.updateReminder(
                     id = existing.id,
